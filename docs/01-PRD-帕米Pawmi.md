@@ -256,7 +256,7 @@ sequenceDiagram
 - 服装切换 = 按 manifest 槽位显隐对应子模型节点；背景切换 = 场景主题（渲染底色/背景图序列）。
 - 性能护栏：宠物模型页仅主页与换装间加载 3D；商店列表只用缩略图；低端 Android 用海报兜底开关（`use_3d: bool` 由后端按机型下发）。第二阶段如需原生级表现再评估 Unity 嵌入。
 - **程序化资源生成（已落地）**：`tools/generate_pet_models.py` 一次生成 8 物种宠物 GLB（统一骨骼 `root/body/head/armL/armR/tail1-3`、14 个剪辑、每只内置签名饰品）、24 个饰品 GLB（按商品编码命名、根节点烘焙穿戴缩放）与 8 张统一风格海报；正式美术交付后按同名剪辑替换 `assets/models/` 即可。
-- **Web 加载注意（已修复）**：model_viewer_plus 1.10 的 Web 实现会移除模板内的模型脚本标签，页面不会自动注册 `<model-viewer>` 元素（3D 区域空白）。必须在 `web/index.html` 页面级加载包内 JS：`<script type="module" src="assets/packages/model_viewer_plus/assets/model-viewer.min.js">`；且 Web 端 GLB 的 `src` 需用 `assets/assets/...` 前缀（`pet_3d_view.dart` 的 `_modelSrc` 已做平台区分，移动端保持资源键原路径）。
+- **Web 加载注意（已修复）**：model_viewer_plus 1.10 的 Web 实现会移除模板内的模型脚本标签，页面不会自动注册 `<model-viewer>` 元素（3D 区域空白）。必须在 `web/index.html` 页面级加载包内 JS：`<script type="module" src="assets/packages/model_viewer_plus/assets/model-viewer.min.js">`；且 Web 端 GLB 的 `src` 需用 `assets/assets/...` 前缀（`pet_3d_view.dart` 的 `_modelSrc` 已做平台区分，移动端保持资源键原路径）；在 Arena 沙箱 iframe 预览（不透明源）时，静态服务器还必须给响应加 `Access-Control-Allow-Origin: *`，否则模块脚本与 GLB fetch 会被浏览器 CORS 拦截，只剩海报。Web 端点宠物无反应时另注意：平台视图会吞点击，主页/通话场景用 `interactive: false`（CSS `pointer-events: none` 穿透）把手势交给 Flutter。
 - **饰品穿戴对齐**：每个穿戴件是独立 ModelViewer 实例，全部使用统一相机参数（orbit 距离 3.0m / FOV 32° / 注视点按物种身高）保证世界尺寸→屏幕像素比例一致，再按槽位锚点（头饰 y≈0.90、外衣 y≈0.34、项圈 y≈0.58、道具 y≈0.20）做屏幕平移叠加；有穿戴时锁定小幅旋转范围（±35°）防错位。外衣/项圈的放大倍率已烘焙进饰品 GLB 根节点。
 - **互动与技能**：主页技能栏 11 个动作随累计互动次数解锁（蹭蹭/摇尾/歪头 0 起，挥手 10、打滚 25、伸懒腰 50、开心跳 80、跳舞 120、扑玩球 180、送礼物 250、吃蛋糕 320），播放技能同样计分；宠物会主动打招呼（进主页挥手问好 + 空闲每 45 秒一次）；语音通话升级为「视频画面」——3D 宠物居中显示，开场挥手、聆听歪头、说话摇尾。
 

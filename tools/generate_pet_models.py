@@ -657,11 +657,11 @@ def build_clips(b, code, cfg, head_t, arm_bases, ear_bases, body_y):
     def clips():
         # idle_breath：呼吸（身体缩放+头部微浮+尾巴轻摆）
         tr = []
-        t, v = sampled(3.0, lambda t: (1, 1 + 0.025 * math.sin(2 * math.pi * t / 3), 1 + 0.008 * math.sin(2 * math.pi * t / 3)), 25)
+        t, v = sampled(3.0, lambda t: (1, 1 + 0.045 * math.sin(2 * math.pi * t / 3), 1 + 0.015 * math.sin(2 * math.pi * t / 3)), 25)
         _track_trs(b, tr, "body", "scale", t, v)
-        t, v = sampled(3.0, lambda t: (hx, hy + 0.008 * math.sin(2 * math.pi * t / 3), hz), 25)
+        t, v = sampled(3.0, lambda t: (hx, hy + 0.02 * math.sin(2 * math.pi * t / 3), hz), 25)
         _track_trs(b, tr, "head", "translation", t, v)
-        t, v = sampled(3.0, lambda t: (tail_base + 0.06 * math.sin(2 * math.pi * t / 3), 0.05 * math.sin(2 * math.pi * t / 3), 0), 25)
+        t, v = sampled(3.0, lambda t: (tail_base + 0.10 * math.sin(2 * math.pi * t / 3), 0.09 * math.sin(2 * math.pi * t / 3), 0), 25)
         _track_rot(b, tr, "tail1", t, v)
         b.animation("idle_breath", tr)
 

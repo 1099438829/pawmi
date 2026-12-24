@@ -135,6 +135,10 @@ class Pet3DView extends StatefulWidget {
   /// 命中的饰品以独立 3D 子模型叠加在宠物身上；无穿戴时为空。
   final Map<String, String> accessories;
 
+  /// 是否接收手势（拖动旋转）。Web 端平台视图会吞点击，故主页/通话这类
+  /// 需要把点击交给 Flutter GestureDetector 的场景传 false（CSS 穿透）。
+  final bool interactive;
+
   const Pet3DView({
     super.key,
     required this.speciesCode,
@@ -142,6 +146,7 @@ class Pet3DView extends StatefulWidget {
     this.animationKey = 0,
     this.onAnimationEnd,
     this.accessories = const {},
+    this.interactive = true,
   });
 
   @override
@@ -199,6 +204,10 @@ class _Pet3DViewState extends State<Pet3DView> {
           minCameraOrbit: hasAccessories ? '-35deg 55deg auto' : null,
           maxCameraOrbit: hasAccessories ? '35deg 95deg auto' : null,
           backgroundColor: const Color(0x00000000),
+          // 非交互模式：指针事件穿透到 Flutter 层（点宠物互动/睡眠在 Web 上才能收到）
+          relatedCss: widget.interactive
+              ? null
+              : 'model-viewer { pointer-events: none !important; }',
           animationName: widget.animationName ?? PetAnim.idle.clip,
           autoPlay: true,
         ),

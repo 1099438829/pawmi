@@ -423,6 +423,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         animationName: _anim.clip,
                         animationKey: _anim.seq,
                         accessories: state.outfitCodes,
+                        interactive: false,
                       ),
                       if (_wiggling)
                         const Center(
@@ -787,6 +788,7 @@ class _CallViewState extends ConsumerState<_CallView> {
                   animationName: _callAnim.clip,
                   animationKey: _callAnim.seq,
                   accessories: ref.watch(appProvider).outfitCodes,
+                  interactive: false,
                 ),
               ),
               if (_userText.isNotEmpty)
