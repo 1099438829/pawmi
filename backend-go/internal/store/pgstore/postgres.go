@@ -171,16 +171,10 @@ func locOf(tz string) *time.Location {
 	return loc
 }
 
-// ensureSeed 表为空时写入与内存实现一致的种子数据（personas/items/rules/templates/
-// holidays/models/configs/safety/settings （docs/02 的五套人设正文即来自此处））
+// ensureSeed 幂等补种：人设/商品/积分规则/节假日日历按唯一键每次启动补齐（新增物种与商品
+// 自动落库，老库平滑升级不重复插入）；节日模板与 AI 模型/配置/安全词仅表为空时写入；
+// 系统设置为单行幂等插入。数据源头为内存种子 store.New()，与内存实现完全一致。
 func (s *PgStore) ensureSeed() error {
-	var n int
-	if err := s.db.QueryRow(`SELECT count(*) FROM pet_personas`).Scan(&n); err != nil {
-		return err
-	}
-	if n > 0 {
-		return nil
-	}
 	mem := store.New()
 	tx, err := s.db.Begin()
 	if err != nil {
@@ -213,13 +207,6 @@ func (s *PgStore) ensureSeed() error {
 			return err
 		}
 	}
-	for _, t := range mem.Templates() {
-		_, err := tx.Exec(`INSERT INTO festival_templates(event_type,holiday_name,gift_asset_code,price_points,prompt_append,fallback_text)
-			VALUES($1,$2,$3,$4,$5,$6)`, t.EventType, t.HolidayName, t.GiftAssetCode, t.Price, t.PromptAppend, t.Fallback)
-		if err != nil {
-			return err
-		}
-	}
 	for _, h := range mem.Holidays("") {
 		_, err := tx.Exec(`INSERT INTO holiday_calendar(region,date,name,enabled)
 			VALUES($1,$2,$3,$4) ON CONFLICT(region,date) DO NOTHING`, h.Region, h.Date, h.Name, h.Enabled)
@@ -227,30 +214,47 @@ func (s *PgStore) ensureSeed() error {
 			return err
 		}
 	}
-	modelIDMap := map[int64]int64{}
-	for _, m := range mem.Models() {
-		var newID int64
-		err := tx.QueryRow(`INSERT INTO ai_models(provider,model_name,base_url,api_key_masked,enabled,is_default)
-			VALUES($1,$2,$3,$4,$5,$6) RETURNING id`,
-			m.Provider, m.ModelName, m.BaseURL, m.APIKeyMask, m.Enabled, m.IsDefault).Scan(&newID)
-		if err != nil {
-			return err
-		}
-		modelIDMap[m.ID] = newID
+
+	var nTemplates, nModels int
+	if err := tx.QueryRow(`SELECT count(*) FROM festival_templates`).Scan(&nTemplates); err != nil {
+		return err
 	}
-	for _, c := range mem.Configs() {
-		_, err := tx.Exec(`INSERT INTO ai_configs(name,model_id,temperature,top_p,max_output_tokens,context_turns,stream_enabled,daily_chat_limit,enabled,is_default)
-			VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
-			c.Name, modelIDMap[c.ModelID], c.Temperature, c.TopP, c.MaxTokens, c.ContextTurns, c.Stream, c.DailyChatLimit, c.Enabled, c.IsDefault)
-		if err != nil {
-			return err
+	if err := tx.QueryRow(`SELECT count(*) FROM ai_models`).Scan(&nModels); err != nil {
+		return err
+	}
+	if nTemplates == 0 {
+		for _, t := range mem.Templates() {
+			_, err := tx.Exec(`INSERT INTO festival_templates(event_type,holiday_name,gift_asset_code,price_points,prompt_append,fallback_text)
+				VALUES($1,$2,$3,$4,$5,$6)`, t.EventType, t.HolidayName, t.GiftAssetCode, t.Price, t.PromptAppend, t.Fallback)
+			if err != nil {
+				return err
+			}
 		}
 	}
-	for _, w := range mem.SafetyWords() {
-		_, err := tx.Exec(`INSERT INTO safety_words(word,level,replacement,enabled) VALUES($1,$2,$3,$4)`,
-			w.Word, w.Level, w.Replacement, w.Enabled)
-		if err != nil {
-			return err
+	if nModels == 0 {
+		modelIDMap := map[int64]int64{}
+		for _, m := range mem.Models() {
+			var newID int64
+			err := tx.QueryRow(`INSERT INTO ai_models(provider,model_name,base_url,api_key_masked,enabled,is_default)
+				VALUES($1,$2,$3,$4,$5,$6) RETURNING id`, m.Provider, m.ModelName, m.BaseURL, m.APIKeyMask, m.Enabled, m.IsDefault).Scan(&newID)
+			if err != nil {
+				return err
+			}
+			modelIDMap[m.ID] = newID
+		}
+		for _, c := range mem.Configs() {
+			_, err := tx.Exec(`INSERT INTO ai_configs(name,model_id,temperature,top_p,max_output_tokens,context_turns,stream_enabled,daily_chat_limit,enabled,is_default)
+				VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`, c.Name, modelIDMap[c.ModelID], c.Temperature, c.TopP, c.MaxTokens, c.ContextTurns, c.Stream, c.DailyChatLimit, c.Enabled, c.IsDefault)
+			if err != nil {
+				return err
+			}
+		}
+		for _, w := range mem.SafetyWords() {
+			_, err := tx.Exec(`INSERT INTO safety_words(word,level,replacement,enabled) VALUES($1,$2,$3,$4)`,
+				w.Word, w.Level, w.Replacement, w.Enabled)
+			if err != nil {
+				return err
+			}
 		}
 	}
 	st := mem.Settings()

@@ -1,0 +1,33 @@
+# Pawmi 本地落库部署：PostgreSQL + Go 后端一条命令起全套
+# 用法：docker compose up -d --build
+# 后端启动时自动执行 migrations/*.sql 并幂等补种（人设/商品/规则），数据持久化在 pgdata 卷。
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: pawmi
+      POSTGRES_PASSWORD: pawmi
+      POSTGRES_DB: pawmi
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pawmi -d pawmi"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build: ./backend-go
+    environment:
+      DATABASE_URL: postgres://pawmi:pawmi@db:5432/pawmi?sslmode=disable
+      PORT: "8080"
+    ports:
+      - "8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:
