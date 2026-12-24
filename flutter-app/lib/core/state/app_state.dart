@@ -185,6 +185,7 @@ class AppController extends StateNotifier<AppState> {
         (earned) {
           serverDone = true;
           _replaceLast(streamed, typing: false);
+          _maybeSendPhoto(text);
           state = state.copyWith(
             points: state.points + earned,
             chatCount: state.chatCount + 1,
@@ -197,11 +198,34 @@ class AppController extends StateNotifier<AppState> {
     if (!serverDone) {
       await Future<void>.delayed(const Duration(milliseconds: 800));
       _replaceLast(mockReply(text, state.personaCode), typing: false);
+      _maybeSendPhoto(text);
       state = state.copyWith(
         points: state.points + 2,
         chatCount: state.chatCount + 1,
       );
     }
+  }
+
+  /// 宠物照片消息：表达想看照片时，在回复后补发一张宠物照片（对标 Replika 发照片互动）
+  void _maybeSendPhoto(String text) {
+    if (!wantsPhoto(text)) return;
+    _push(
+      ChatMessage(
+        id: ++_msgSeq,
+        isMe: false,
+        text: '',
+        imageAsset: state.species.asset,
+      ),
+    );
+  }
+
+  /// 附件菜单「让它发张照片」：先打字配文，再发图
+  void requestPhoto() {
+    _push(ChatMessage(id: ++_msgSeq, isMe: false, text: '', typing: true));
+    Future<void>.delayed(const Duration(milliseconds: 700), () {
+      _replaceLast(photoCaptionFor(state.personaCode));
+      _maybeSendPhoto('拍照');
+    });
   }
 
   /// 点击宠物互动：返回台词并计 +1（30s 冷却由 UI 层提示、服务端时间桶防刷）。

@@ -151,7 +151,34 @@ class ChatBubble extends StatelessWidget {
             ),
           ],
         ),
-        child: message.typing && message.text.isEmpty
+        child: message.imageAsset != null
+            ? Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(18),
+                    child: Image.asset(
+                      message.imageAsset!,
+                      width: 230,
+                      height: 168,
+                      fit: BoxFit.cover,
+                    ),
+                  ),
+                  if (message.text.isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      message.text,
+                      style: TextStyle(
+                        color: mine ? Colors.white : const Color(0xFF333333),
+                        fontSize: 15.5,
+                        height: 1.45,
+                      ),
+                    ),
+                  ],
+                ],
+              )
+            : message.typing && message.text.isEmpty
             ? const Text(
                 '· · ·',
                 style: TextStyle(

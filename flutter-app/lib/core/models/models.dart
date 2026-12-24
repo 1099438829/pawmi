@@ -138,18 +138,22 @@ class ChatMessage {
   final bool isMe;
   final String text;
   final bool typing;
+  final String? imageAsset; // 非空为图片消息（宠物照片，对标 Replika 发照片互动）
   const ChatMessage({
     required this.id,
     required this.isMe,
     required this.text,
     this.typing = false,
+    this.imageAsset,
   });
-  ChatMessage copyWith({String? text, bool? typing}) => ChatMessage(
-    id: id,
-    isMe: isMe,
-    text: text ?? this.text,
-    typing: typing ?? this.typing,
-  );
+  ChatMessage copyWith({String? text, bool? typing, String? imageAsset}) =>
+      ChatMessage(
+        id: id,
+        isMe: isMe,
+        text: text ?? this.text,
+        typing: typing ?? this.typing,
+        imageAsset: imageAsset ?? this.imageAsset,
+      );
 }
 
 class MemoryItem {
@@ -164,9 +168,34 @@ const seedMemories = <MemoryItem>[
   MemoryItem(3, '🐱 小时候养过一只橘猫，叫阿橘'),
 ];
 
+/// 用户表达「想看照片/发图」意图（关键词触发与附件菜单共用同一套文案）
+bool wantsPhoto(String text) =>
+    text.contains('拍照') ||
+    text.contains('照片') ||
+    text.contains('发张图') ||
+    text.contains('看看你') ||
+    text.contains('自拍');
+
+/// 宠物照片消息的配文（按人设）
+String photoCaptionFor(String personaCode) {
+  switch (personaCode) {
+    case 'cat_cool':
+      return '……喏，这张。别盯着看太久。';
+    case 'dog_lively':
+      return '看我看我！这张拍得怎么样，是不是超精神！📸';
+    case 'rabbit_calm':
+      return '拍好啦……今天的我，是不是很乖？';
+    case 'hamster_foodie':
+      return '唔——拍好啦！正好爪子上还有瓜子屑，不许笑我！';
+    default:
+      return '喏！这是刚刚拍的我，好不好看？';
+  }
+}
+
 /// 无后端/Key 时的本地演示回复（与 Go mock / 原型 JS 规则一致）。
 String mockReply(String text, String personaCode) {
   bool has(String s) => text.contains(s);
+  if (wantsPhoto(text)) return photoCaptionFor(personaCode);
   if (['累', '难过', '哭', '烦', '失眠', '焦虑', '不开心'].any(has)) {
     return personaCode == 'cat_cool'
         ? '……辛苦了。我在这儿，慢慢说。'

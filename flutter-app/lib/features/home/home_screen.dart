@@ -66,6 +66,93 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     });
   }
 
+  void _showAttachSheet() {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (sheetCtx) => Container(
+        margin: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+          color: Colors.white.withOpacity(0.92),
+          borderRadius: BorderRadius.circular(24),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              '发点什么给它？',
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w800,
+                color: PawmiColors.ink,
+              ),
+            ),
+            const SizedBox(height: 12),
+            _attachTile('📸', '让它发张照片', '它会摆个姿势，拍一张给你看', () {
+              Navigator.of(sheetCtx).pop();
+              ref.read(appProvider.notifier).requestPhoto();
+              _scrollToBottomDelayed();
+            }),
+            _attachTile('🎁', '节日惊喜预告', '生日、纪念日、节假日的蛋糕和祝福', () {
+              Navigator.of(sheetCtx).pop();
+              context.go('/gift');
+            }),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _attachTile(
+    String emoji,
+    String title,
+    String sub,
+    VoidCallback onTap,
+  ) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 9),
+        child: Row(
+          children: [
+            Text(emoji, style: const TextStyle(fontSize: 24)),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: const TextStyle(
+                      fontSize: 15.5,
+                      fontWeight: FontWeight.w700,
+                      color: PawmiColors.ink,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    sub,
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      color: PawmiColors.muted,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const Icon(
+              Icons.arrow_forward_ios,
+              size: 14,
+              color: PawmiColors.muted,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   void _toggleSleep() {
     _anim.toggleSleep();
     setState(() => _bubble = _anim.sleeping ? '💤 它睡着啦，晚安（再点一下叫醒它）' : '☀️ 它醒啦');
@@ -266,10 +353,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         ),
                         child: Row(
                           children: [
-                            const Icon(
-                              Icons.attach_file,
-                              color: Colors.white,
-                              size: 20,
+                            GestureDetector(
+                              onTap: _showAttachSheet,
+                              child: const Icon(
+                                Icons.attach_file,
+                                color: Colors.white,
+                                size: 20,
+                              ),
                             ),
                             const SizedBox(width: 10),
                             Expanded(
@@ -296,10 +386,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     ),
                     const SizedBox(width: 10),
                     GestureDetector(
-                      onTap: () => ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('语音陪伴即将上线（第二阶段）'),
-                          duration: Duration(seconds: 1),
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => _CallView(
+                            petName: state.petName,
+                            speciesCode: state.speciesCode,
+                            background: state.background,
+                            personaCode: state.personaCode,
+                          ),
                         ),
                       ),
                       child: Container(
@@ -346,5 +440,239 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     ];
     final now = DateTime.now();
     return '${months[now.month - 1]} ${now.day}, ${now.year}';
+  }
+}
+
+/// 通话界面（对标截图1/2 右下通话钮）：全屏宠物 + 计时 + 实时字幕。
+/// 当前形态为文字陪聊的通话浮层（字幕轮播宠物台词），真人语音为二期能力。
+class _CallView extends StatefulWidget {
+  final String petName;
+  final String speciesCode;
+  final String background;
+  final String personaCode;
+  const _CallView({
+    required this.petName,
+    required this.speciesCode,
+    required this.background,
+    required this.personaCode,
+  });
+  @override
+  State<_CallView> createState() => _CallViewState();
+}
+
+class _CallViewState extends State<_CallView> {
+  Timer? _timer;
+  Timer? _captionTimer;
+  int _seconds = 0;
+  int _captionIdx = 0;
+  bool _muted = false;
+
+  List<String> get _captions => [
+    greetingFor(widget.speciesCode, widget.personaCode, widget.petName),
+    interactLineFor(widget.personaCode),
+    '主人，今天也辛苦啦，靠着我休息一下吧。',
+    '……嗯，我在认真听，你慢慢说。',
+    '嘿嘿，有什么开心的事也要第一时间告诉我哦！',
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) setState(() => _seconds++);
+    });
+    _captionTimer = Timer.periodic(const Duration(seconds: 4), (_) {
+      if (mounted) setState(() => _captionIdx++);
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    _captionTimer?.cancel();
+    super.dispose();
+  }
+
+  String get _clock {
+    final m = _seconds ~/ 60;
+    final s = _seconds % 60;
+    return '${m.toString().padLeft(2, '0')}:${s.toString().padLeft(2, '0')}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final captions = _captions;
+    return Scaffold(
+      body: PetBackdrop(
+        speciesCode: widget.speciesCode,
+        background: widget.background,
+        child: SafeArea(
+          child: Column(
+            children: [
+              const SizedBox(height: 18),
+              Text(
+                widget.petName,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 22,
+                  fontWeight: FontWeight.w800,
+                  shadows: [Shadow(color: Colors.black45, blurRadius: 10)],
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                _clock,
+                style: const TextStyle(color: Colors.white70, fontSize: 14),
+              ),
+              const Spacer(),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 34),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 18,
+                    vertical: 13,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(24),
+                    boxShadow: const [
+                      BoxShadow(
+                        color: Colors.black26,
+                        blurRadius: 12,
+                        offset: Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                  child: Text(
+                    captions[_captionIdx % captions.length],
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      color: Color(0xFF333333),
+                      fontSize: 15.5,
+                      height: 1.45,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 22),
+              const _EqBars(),
+              const Spacer(),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  _CallCtrl(
+                    icon: _muted ? Icons.mic_off : Icons.mic,
+                    label: _muted ? '已静音' : '静音',
+                    onTap: () => setState(() => _muted = !_muted),
+                  ),
+                  const SizedBox(width: 26),
+                  _CallCtrl(
+                    icon: Icons.call_end,
+                    label: '挂断',
+                    danger: true,
+                    onTap: () => Navigator.of(context).pop(),
+                  ),
+                  const SizedBox(width: 26),
+                  _CallCtrl(
+                    icon: Icons.keyboard,
+                    label: '写字条',
+                    onTap: () => Navigator.of(context).pop(),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 34),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CallCtrl extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final bool danger;
+  final VoidCallback onTap;
+  const _CallCtrl({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.danger = false,
+  });
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        GestureDetector(
+          onTap: onTap,
+          child: Container(
+            width: 62,
+            height: 62,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: danger
+                  ? const Color(0xFFE05252)
+                  : Colors.white.withOpacity(0.22),
+              border: Border.all(color: Colors.white.withOpacity(0.5)),
+            ),
+            child: Icon(icon, color: Colors.white, size: 26),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          label,
+          style: const TextStyle(color: Colors.white, fontSize: 12.5),
+        ),
+      ],
+    );
+  }
+}
+
+class _EqBars extends StatefulWidget {
+  const _EqBars();
+  @override
+  State<_EqBars> createState() => _EqBarsState();
+}
+
+class _EqBarsState extends State<_EqBars> with SingleTickerProviderStateMixin {
+  late final AnimationController _c;
+  @override
+  void initState() {
+    super.initState();
+    _c = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 900),
+    )..repeat(reverse: true);
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _c,
+      builder: (_, __) => Row(
+        mainAxisSize: MainAxisSize.min,
+        children: List.generate(5, (i) {
+          final phase = (_c.value + i * 0.18) % 1.0;
+          final h = 10 + (phase < 0.5 ? phase * 2 : (1 - phase) * 2) * 16;
+          return Container(
+            width: 5,
+            height: h,
+            margin: const EdgeInsets.symmetric(horizontal: 3),
+            decoration: BoxDecoration(
+              color: Colors.white.withOpacity(0.9),
+              borderRadius: BorderRadius.circular(99),
+            ),
+          );
+        }),
+      ),
+    );
   }
 }
