@@ -43,8 +43,7 @@ class _DressUpScreenState extends ConsumerState<DressUpScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(18, 14, 18, 0),
-        Pet3DView(speciesCode: state.speciesCode),
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
@@ -56,22 +55,13 @@ class _DressUpScreenState extends ConsumerState<DressUpScreen> {
                   ],
                 ),
               ),
-              const Padding(
-                padding: EdgeInsets.fromLTRB(26, 16, 26, 0),
-                child: Text(
-                  '换装间',
-                  style: TextStyle(
-                    color: PawmiColors.paper,
-                    fontSize: 27,
-                    fontWeight: FontWeight.w800,
-                    shadows: [Shadow(color: Colors.black45, blurRadius: 10)],
-                  ),
-                ),
-              ),
               // 当前穿戴的单品以大号 emoji 浮层示意（正式版为 GLB 子模型显隐）
               Expanded(
                 child: Stack(
                   children: [
+                    Positioned.fill(
+                      child: Pet3DView(speciesCode: state.speciesCode),
+                    ),
                     if (wornEmoji != null)
                       Positioned(
                         top: _slot == 'headwear' ? 30 : 80,
@@ -99,24 +89,24 @@ class _DressUpScreenState extends ConsumerState<DressUpScreen> {
                       child: Container(
                         margin: const EdgeInsets.only(right: 8),
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 10,
+                          horizontal: 15,
+                          vertical: 9,
                         ),
                         decoration: BoxDecoration(
                           color: on
-                              ? PawmiColors.cream
-                              : Colors.black.withOpacity(0.4),
+                              ? Colors.black.withOpacity(0.45)
+                              : Colors.transparent,
                           borderRadius: BorderRadius.circular(99),
-                          border: Border.all(
-                            color: Colors.white.withOpacity(0.35),
-                          ),
+                          border: Border.all(color: Colors.transparent),
                         ),
                         child: Text(
                           e.value,
                           style: TextStyle(
-                            color: on ? PawmiColors.ink : Colors.white,
-                            fontWeight: on ? FontWeight.w800 : FontWeight.w400,
-                            fontSize: 13.5,
+                            color: on
+                                ? Colors.white
+                                : Colors.white.withOpacity(0.85),
+                            fontWeight: on ? FontWeight.w600 : FontWeight.w400,
+                            fontSize: 14.5,
                           ),
                         ),
                       ),
@@ -159,13 +149,9 @@ class _DressUpScreenState extends ConsumerState<DressUpScreen> {
                         ),
                         decoration: BoxDecoration(
                           color: PawmiColors.paper,
-                          borderRadius: BorderRadius.circular(20),
+                          borderRadius: BorderRadius.circular(18),
                           border: Border.all(
-                            color: worn
-                                ? PawmiColors.cream
-                                : (owned
-                                      ? const Color(0xFFFFD98A)
-                                      : Colors.transparent),
+                            color: worn ? Colors.white : Colors.transparent,
                             width: 3,
                           ),
                           boxShadow: const [

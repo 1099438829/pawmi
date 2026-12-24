@@ -34,7 +34,7 @@ class _StepScaffold extends StatelessWidget {
           child: Column(
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(18, 16, 18, 0),
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
                 child: Row(
                   children: [
                     GlassCircleButton(
@@ -47,10 +47,10 @@ class _StepScaffold extends StatelessWidget {
                         borderRadius: BorderRadius.circular(99),
                         child: LinearProgressIndicator(
                           value: part / 3,
-                          minHeight: 5,
-                          backgroundColor: Colors.white.withOpacity(0.4),
+                          minHeight: 4,
+                          backgroundColor: Colors.white.withOpacity(0.35),
                           valueColor: const AlwaysStoppedAnimation(
-                            PawmiColors.cream,
+                            Colors.white,
                           ),
                         ),
                       ),
@@ -60,8 +60,8 @@ class _StepScaffold extends StatelessWidget {
                       'Part $part/3',
                       style: const TextStyle(
                         color: Colors.white,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        fontSize: 15,
                         shadows: [Shadow(color: Colors.black45, blurRadius: 8)],
                       ),
                     ),
@@ -91,14 +91,21 @@ class WelcomeScreen extends ConsumerWidget {
           child: Column(
             children: [
               const Spacer(),
-              const Text(
-                '🐾 Pawmi 帕米',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 20,
-                  fontWeight: FontWeight.w800,
-                  shadows: [Shadow(color: Colors.black45, blurRadius: 10)],
-                ),
+              const Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.pets, color: PawmiColors.cream, size: 19),
+                  SizedBox(width: 7),
+                  Text(
+                    'Pawmi 帕米',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 20,
+                      fontWeight: FontWeight.w800,
+                      shadows: [Shadow(color: Colors.black45, blurRadius: 10)],
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(height: 10),
               const Padding(
@@ -203,15 +210,13 @@ class ChooseSpeciesScreen extends ConsumerWidget {
                       onTap: () => notifier.setSpecies(s.code),
                       child: AnimatedContainer(
                         duration: const Duration(milliseconds: 200),
-                        width: on ? 84 : 72,
-                        height: on ? 84 : 72,
+                        width: on ? 82 : 76,
+                        height: on ? 82 : 76,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
                           border: Border.all(
-                            color: on
-                                ? PawmiColors.cream
-                                : Colors.white.withOpacity(0.5),
-                            width: on ? 3.5 : 2,
+                            color: on ? Colors.white : Colors.transparent,
+                            width: 3,
                           ),
                           boxShadow: on
                               ? const [
@@ -272,20 +277,17 @@ class _SpeciesTab extends StatelessWidget {
       onTap: onTap,
       child: Container(
         margin: const EdgeInsets.symmetric(horizontal: 3),
-        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
         decoration: BoxDecoration(
           color: on ? Colors.black.withOpacity(0.45) : Colors.transparent,
           borderRadius: BorderRadius.circular(PawmiRadius.pill),
-          border: Border.all(
-            color: on ? Colors.white.withOpacity(0.4) : Colors.transparent,
-          ),
         ),
         child: Text(
           label,
           style: TextStyle(
-            color: Colors.white,
-            fontSize: 13.5,
-            fontWeight: on ? FontWeight.w800 : FontWeight.w400,
+            color: on ? Colors.white : Colors.white.withOpacity(0.85),
+            fontSize: 15,
+            fontWeight: on ? FontWeight.w600 : FontWeight.w400,
           ),
         ),
       ),
@@ -358,10 +360,10 @@ class ChoosePersonaScreen extends ConsumerWidget {
                   color: on
                       ? PawmiColors.paper
                       : Colors.white.withOpacity(0.92),
-                  borderRadius: BorderRadius.circular(18),
+                  borderRadius: BorderRadius.circular(20),
                   border: Border.all(
-                    color: on ? const Color(0xFFFFDF9E) : Colors.transparent,
-                    width: 2.5,
+                    color: on ? Colors.white : Colors.transparent,
+                    width: 3,
                   ),
                   boxShadow: const [
                     BoxShadow(
@@ -705,16 +707,12 @@ class _PreparingScreenState extends ConsumerState<PreparingScreen> {
               const Padding(
                 padding: EdgeInsets.fromLTRB(26, 10, 26, 0),
                 child: Text(
-                  'Takes a moment · 需要一会儿',
+                  'Takes a moment',
                   style: TextStyle(color: Colors.white70, fontSize: 14),
                 ),
               ),
               const SizedBox(height: 26),
-              ...[
-                '记住你的喜好 · Learning what matters to you',
-                '记下你分享的事 · Remembering what you shared',
-                '塑造它和你说话的样子 · Shaping how it talks with you',
-              ].asMap().entries.map(
+              ...['记住你的喜好', '记下你分享的事', '塑造它和你说话的样子'].asMap().entries.map(
                 (e) => Padding(
                   padding: const EdgeInsets.fromLTRB(26, 0, 26, 22),
                   child: Column(
@@ -774,7 +772,7 @@ class _PrepBarState extends State<_PrepBar> {
           value: v,
           minHeight: 4,
           backgroundColor: Colors.white.withOpacity(0.35),
-          valueColor: const AlwaysStoppedAnimation(PawmiColors.cream),
+          valueColor: const AlwaysStoppedAnimation(Colors.white),
         ),
       ),
     );

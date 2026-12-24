@@ -63,7 +63,9 @@ class _Pet3DViewState extends State<Pet3DView> {
     }
     return ModelViewer(
       // ValueKey 让新一轮剪辑切换生成全新 webview 实例，避免同名剪辑/同实例不重播的问题
-      key: ValueKey('${widget.speciesCode}_${widget.animationName}_${widget.animationKey}'),
+      key: ValueKey(
+        '${widget.speciesCode}_${widget.animationName}_${widget.animationKey}',
+      ),
       src: 'assets/models/${widget.speciesCode}.glb',
       alt: 'Pawmi 3D 虚拟宠物',
       autoRotate: true,
@@ -72,5 +74,30 @@ class _Pet3DViewState extends State<Pet3DView> {
       animationName: widget.animationName ?? PetAnim.idle.clip,
       autoPlay: true,
     );
+  }
+}
+
+/// 动画状态控制器：主页共用（idle 待机 / 一次性互动播完回 idle / sleep 切换）。
+/// 调用方 setState 后把 [clip]/[seq] 传给 Pet3DView 触发剪辑切换。
+class PetAnimController {
+  String clip = PetAnim.idle.clip;
+  bool sleeping = false;
+  int seq = 0;
+
+  void play(PetAnim anim) {
+    clip = anim.clip;
+    seq++;
+    sleeping = anim == PetAnim.sleep;
+  }
+
+  void playIdle() {
+    clip = sleeping ? PetAnim.sleep.clip : PetAnim.idle.clip;
+    seq++;
+  }
+
+  void toggleSleep() {
+    sleeping = !sleeping;
+    clip = sleeping ? PetAnim.sleep.clip : PetAnim.idle.clip;
+    seq++;
   }
 }

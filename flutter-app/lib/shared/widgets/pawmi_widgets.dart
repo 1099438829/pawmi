@@ -12,7 +12,7 @@ class GlassCircleButton extends StatelessWidget {
     super.key,
     required this.icon,
     this.onTap,
-    this.size = 44,
+    this.size = 46,
   });
 
   @override
@@ -24,10 +24,10 @@ class GlassCircleButton extends StatelessWidget {
         height: size,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          color: Colors.white.withOpacity(0.22),
-          border: Border.all(color: Colors.white.withOpacity(0.5)),
+          color: Colors.white.withOpacity(0.18),
+          border: Border.all(color: Colors.white.withOpacity(0.38)),
         ),
-        child: Icon(icon, color: Colors.white, size: 20),
+        child: Icon(icon, color: Colors.white, size: 21),
       ),
     );
   }
@@ -46,21 +46,21 @@ class PetNamePill extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
         decoration: BoxDecoration(
-          color: Colors.white.withOpacity(0.22),
+          color: Colors.white.withOpacity(0.18),
           borderRadius: BorderRadius.circular(PawmiRadius.pill),
-          border: Border.all(color: Colors.white.withOpacity(0.5)),
+          border: Border.all(color: Colors.white.withOpacity(0.38)),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text('🐾', style: TextStyle(fontSize: 15)),
+            const Icon(Icons.pets, color: Colors.white, size: 16),
             const SizedBox(width: 6),
             Text(
               petName,
               style: const TextStyle(
                 color: Colors.white,
-                fontWeight: FontWeight.w700,
-                fontSize: 15,
+                fontWeight: FontWeight.w600,
+                fontSize: 15.5,
               ),
             ),
           ],
@@ -70,7 +70,7 @@ class PetNamePill extends StatelessWidget {
   }
 }
 
-/// 奶油胶囊主按钮（截图3/4 的 Continue）
+/// 奶油胶囊主按钮（截图3/4 的 Continue）—— 居中定宽胶囊，调用方无需再包 Center
 class PawmiCta extends StatelessWidget {
   final String text;
   final VoidCallback? onPressed;
@@ -78,15 +78,19 @@ class PawmiCta extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      height: 56,
+    return Center(
       child: FilledButton(
         onPressed: onPressed,
         style: FilledButton.styleFrom(
           backgroundColor: PawmiColors.cream,
           foregroundColor: PawmiColors.ink,
-          elevation: 6,
+          elevation: 4,
           shadowColor: Colors.black38,
+          minimumSize: const Size(228, 56),
+          padding: const EdgeInsets.symmetric(horizontal: 30),
+          shape: const RoundedRectangleBorder(
+            borderRadius: BorderRadius.all(Radius.circular(PawmiRadius.pill)),
+          ),
         ),
         child: Text(
           text,
@@ -122,7 +126,7 @@ class PointsPill extends StatelessWidget {
   }
 }
 
-/// 对话气泡：宠物左白底 / 用户右藏青（截图2）
+/// 对话气泡：宠物纯白底 / 用户右藏青（截图2：均匀大圆角、无小尾巴尖角）
 class ChatBubble extends StatelessWidget {
   final ChatMessage message;
   const ChatBubble({super.key, required this.message});
@@ -133,22 +137,17 @@ class ChatBubble extends StatelessWidget {
     return Align(
       alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
       child: Container(
-        constraints: const BoxConstraints(maxWidth: 290),
-        margin: const EdgeInsets.symmetric(vertical: 3, horizontal: 14),
-        padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 11),
+        constraints: const BoxConstraints(maxWidth: 302),
+        margin: const EdgeInsets.symmetric(vertical: 5, horizontal: 16),
+        padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 12),
         decoration: BoxDecoration(
-          color: mine ? PawmiColors.ink : PawmiColors.paper,
-          borderRadius: BorderRadius.only(
-            topLeft: const Radius.circular(20),
-            topRight: const Radius.circular(20),
-            bottomLeft: Radius.circular(mine ? 20 : 8),
-            bottomRight: Radius.circular(mine ? 8 : 20),
-          ),
+          color: mine ? PawmiColors.ink : Colors.white,
+          borderRadius: BorderRadius.circular(24),
           boxShadow: const [
             BoxShadow(
-              color: Colors.black26,
-              blurRadius: 10,
-              offset: Offset(0, 4),
+              color: Colors.black12,
+              blurRadius: 8,
+              offset: Offset(0, 2),
             ),
           ],
         ),
@@ -165,8 +164,8 @@ class ChatBubble extends StatelessWidget {
                 message.text,
                 style: TextStyle(
                   color: mine ? Colors.white : const Color(0xFF333333),
-                  fontSize: 14.5,
-                  height: 1.5,
+                  fontSize: 15.5,
+                  height: 1.45,
                 ),
               ),
       ),

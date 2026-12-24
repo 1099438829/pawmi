@@ -80,8 +80,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final cooled =
         _lastInteract == null || now.difference(_lastInteract!).inSeconds >= 30;
     final line = ref.read(appProvider.notifier).interact();
-    // 3D 模式：随机播放一个一次性互动剪辑（无 3D 时仅部件重建、无副作用）
-    _anim.play(const [PetAnim.nuzzle, PetAnim.wag, PetAnim.tilt, PetAnim.roll][_rng.nextInt(4)]);
+    // 3D 模式：随机播放一次性互动剪辑（无 3D 时仅状态变化、无副作用）
+    _anim.play(
+      const [PetAnim.nuzzle, PetAnim.wag, PetAnim.tilt, PetAnim.roll][_rng
+          .nextInt(4)],
+    );
     setState(() {
       _bubble = line;
       _wiggling = true;
@@ -91,7 +94,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     Future<void>.delayed(const Duration(milliseconds: 650), () {
       if (mounted) setState(() => _wiggling = false);
     });
-    // 互动剪辑播完回 idle 待机
+    // 一次性互动剪辑播完回 idle 待机
     Future<void>.delayed(const Duration(milliseconds: 1800), () {
       if (mounted) {
         _anim.playIdle();
@@ -128,7 +131,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           child: Column(
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(18, 14, 18, 0),
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
@@ -152,7 +155,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   onLongPress: _toggleSleep,
                   child: Stack(
                     children: [
-                      Pet3DView(speciesCode: state.speciesCode, animationName: _anim.clip, animationKey: _anim.seq),
+                      Pet3DView(
+                        speciesCode: state.speciesCode,
+                        animationName: _anim.clip,
+                        animationKey: _anim.seq,
+                      ),
                       if (_wiggling)
                         const Center(
                           child: Padding(
@@ -172,12 +179,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           child: Center(
                             child: Container(
                               padding: const EdgeInsets.symmetric(
-                                horizontal: 16,
-                                vertical: 10,
+                                horizontal: 17,
+                                vertical: 12,
                               ),
                               decoration: BoxDecoration(
-                                color: PawmiColors.paper,
-                                borderRadius: BorderRadius.circular(18),
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(24),
                                 boxShadow: const [
                                   BoxShadow(
                                     color: Colors.black38,
@@ -189,18 +196,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                               child: Text(
                                 _bubble!,
                                 style: const TextStyle(
-                                  fontSize: 14,
+                                  fontSize: 15.5,
                                   color: Color(0xFF333333),
                                 ),
                               ),
                             ),
                           ),
                         ),
-                      Positioned(
-                        top: 10,
-                        right: 14,
-                        child: PointsPill(points: state.points),
-                      ),
                     ],
                   ),
                 ),
@@ -215,44 +217,45 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   itemBuilder: (_, i) => ChatBubble(message: state.messages[i]),
                 ),
               ),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 6,
-                ),
-                decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.22),
-                  borderRadius: BorderRadius.circular(99),
-                  border: Border.all(color: Colors.white.withOpacity(0.45)),
-                ),
-                child: Text(
-                  _todayLabel(),
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w600,
+              if (state.messages.length <= 1) ...[
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF37302E).withOpacity(0.45),
+                    borderRadius: BorderRadius.circular(99),
+                  ),
+                  child: Text(
+                    _todayLabel(),
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w500,
+                    ),
                   ),
                 ),
-              ),
-              const Padding(
-                padding: EdgeInsets.fromLTRB(30, 6, 30, 0),
-                child: Text(
-                  'Pawmi 是 AI 宠物，不能提供医疗建议。如遇危机，请寻求专业帮助。',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: Colors.white70,
-                    fontSize: 11.5,
-                    height: 1.5,
+                const Padding(
+                  padding: EdgeInsets.fromLTRB(36, 7, 36, 0),
+                  child: Text(
+                    'Pawmi 是 AI 宠物，不能提供医疗建议。如遇危机，请寻求专业帮助。',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: Colors.white70,
+                      fontSize: 12,
+                      height: 1.55,
+                    ),
                   ),
                 ),
-              ),
+              ],
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 10, 16, 20),
                 child: Row(
                   children: [
                     Expanded(
                       child: Container(
-                        height: 52,
+                        height: 54,
                         padding: const EdgeInsets.symmetric(horizontal: 16),
                         decoration: BoxDecoration(
                           color: Colors.white.withOpacity(0.22),
@@ -278,8 +281,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                 ),
                                 decoration: InputDecoration(
                                   border: InputBorder.none,
-                                  hintText:
-                                      'Your message · 给${state.petName}留言',
+                                  hintText: 'Your message',
                                   hintStyle: const TextStyle(
                                     color: Colors.white70,
                                   ),
@@ -301,8 +303,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         ),
                       ),
                       child: Container(
-                        width: 52,
-                        height: 52,
+                        width: 54,
+                        height: 54,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
                           color: Colors.white.withOpacity(0.22),
