@@ -15,14 +15,20 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"pawmi/internal/billing"
+	"pawmi/internal/imaging"
 	"pawmi/internal/llm"
 	"pawmi/internal/store"
+	"pawmi/internal/voice"
 )
 
 type Server struct {
-	store  store.Repository
-	llm    *llm.Client
-	secret string
+	store   store.Repository
+	llm     *llm.Client
+	secret  string
+	imaging imaging.Provider
+	voices  voice.Provider
+	billing billing.PaymentProvider
 }
 
 func NewServer(st store.Repository, client *llm.Client) *Server {
@@ -30,7 +36,10 @@ func NewServer(st store.Repository, client *llm.Client) *Server {
 	if secret == "" {
 		secret = "pawmi-dev-secret-change-me"
 	}
-	return &Server{store: st, llm: client, secret: secret}
+	return &Server{
+		store: st, llm: client, secret: secret,
+		imaging: imaging.FromEnv(), voices: voice.FromEnv(), billing: billing.FromEnv(),
+	}
 }
 
 // ---- 极简 HMAC Token（脚手架：subject.过期时间.签名；生产可换 JWT 库）----
@@ -123,7 +132,7 @@ func Router(s *Server) *gin.Engine {
 	r := gin.New()
 	r.Use(gin.Logger(), gin.Recovery(), cors())
 	r.GET("/health", func(c *gin.Context) {
-		c.JSON(http.StatusOK, gin.H{"status": "ok", "llm_mock": s.llm.MockEnabled(), "time": time.Now().Format(time.RFC3339)})
+		c.JSON(http.StatusOK, gin.H{"status": "ok", "llm_mock": s.llm.MockEnabled(), "imaging_mock": !s.imaging.Available(), "voice_mock": !s.voices.Available(), "time": time.Now().Format(time.RFC3339)})
 	})
 
 	// 用户端（与 Flutter api_client.dart 一一对应）
@@ -161,6 +170,11 @@ func Router(s *Server) *gin.Engine {
 	v1.GET("/gifts", s.guard(s.handleGifts))
 	v1.GET("/gifts/today", s.guard(s.handleTodayGifts))
 	v1.POST("/gifts/:id/read", s.guard(s.handleReadGift))
+	v1.POST("/photos/generate", s.guard(s.handleGeneratePhoto))
+	v1.POST("/voice/transcribe", s.guard(s.handleTranscribe))
+	v1.POST("/voice/tts", s.guard(s.handleSynthesize))
+	v1.GET("/membership/plans", s.handlePlans)
+	v1.POST("/membership/orders", s.guard(s.handleCreateOrder))
 
 	// 管理端（与 Vue3 admin-web 一一对应）
 	adm := r.Group("/api/v1/admin")
