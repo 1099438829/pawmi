@@ -10,6 +10,7 @@ import '../../core/state/app_state.dart';
 import '../../core/theme/app_theme.dart';
 import '../../shared/widgets/pawmi_widgets.dart';
 import '../../shared/widgets/pet_3d_view.dart';
+import '../../core/services/ai_services.dart';
 
 /// 主页聊天 —— 对标截图1/2：全屏宠物背景、顶部胶囊、日期胶囊、免责声明、底部毛玻璃输入条。
 /// 点击宠物区域触发互动动画（蹭蹭/摇尾巴等 clip 由后端按人设下发）+ 台词气泡。
@@ -92,12 +93,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             const SizedBox(height: 12),
             _attachTile('📸', '让它发张照片', '它会摆个姿势，拍一张给你看', () {
               Navigator.of(sheetCtx).pop();
-              ref.read(appProvider.notifier).requestPhoto();
+              _showPhotoScenes();
               _scrollToBottomDelayed();
             }),
             _attachTile('🎁', '节日惊喜预告', '生日、纪念日、节假日的蛋糕和祝福', () {
               Navigator.of(sheetCtx).pop();
               context.go('/gift');
+            }),
+            _attachTile('🎥', 'AR 里看看它', '把宠物放到你房间里（AR 预览）', () {
+              Navigator.of(sheetCtx).pop();
+              context.push('/ar');
             }),
           ],
         ),
@@ -147,6 +152,76 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               size: 14,
               color: PawmiColors.muted,
             ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showPhotoScenes() {
+    const scenes = <(String, String, String)>[
+      ('daily', '🌿', '日常散步'),
+      ('sleep', '💤', '睡午觉'),
+      ('cake', '🍰', '端着蛋糕'),
+      ('night', '🌙', '看星星'),
+    ];
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (sheetCtx) => Container(
+        margin: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+          color: Colors.white.withOpacity(0.92),
+          borderRadius: BorderRadius.circular(24),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              '选个场景，让它拍一张',
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w800,
+                color: PawmiColors.ink,
+              ),
+            ),
+            const SizedBox(height: 14),
+            Wrap(
+              spacing: 10,
+              runSpacing: 10,
+              children: scenes.map((scene) {
+                final (code, emoji, label) = scene;
+                return GestureDetector(
+                  onTap: () {
+                    Navigator.of(sheetCtx).pop();
+                    ref.read(appProvider.notifier).requestPhoto(scene: code);
+                    _scrollToBottomDelayed();
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 11,
+                    ),
+                    decoration: BoxDecoration(
+                      color: PawmiColors.cream,
+                      borderRadius: BorderRadius.circular(99),
+                      border: Border.all(color: PawmiColors.line),
+                    ),
+                    child: Text(
+                      '$emoji $label',
+                      style: const TextStyle(
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w700,
+                        color: PawmiColors.ink,
+                      ),
+                    ),
+                  ),
+                );
+              }).toList(),
+            ),
+            const SizedBox(height: 6),
           ],
         ),
       ),
@@ -443,9 +518,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 }
 
-/// 通话界面（对标截图1/2 右下通话钮）：全屏宠物 + 计时 + 实时字幕。
-/// 当前形态为文字陪聊的通话浮层（字幕轮播宠物台词），真人语音为二期能力。
-class _CallView extends StatefulWidget {
+/// 通话界面（对标截图1/2 右下通话钮）：点大麦克风 → 引擎识别 → 宠物回复 → 播报。
+/// 语音实现经 VoiceEngine 接口注入（core/services/ai_services.dart）：
+/// Mock 引擎走演示流程；正式接入时换 record 录音 + 后端 /voice/transcribe、/voice/tts。
+class _CallView extends ConsumerStatefulWidget {
   final String petName;
   final String speciesCode;
   final String background;
@@ -457,51 +533,100 @@ class _CallView extends StatefulWidget {
     required this.personaCode,
   });
   @override
-  State<_CallView> createState() => _CallViewState();
+  ConsumerState<_CallView> createState() => _CallViewState();
 }
 
-class _CallViewState extends State<_CallView> {
+class _CallViewState extends ConsumerState<_CallView> {
   Timer? _timer;
-  Timer? _captionTimer;
   int _seconds = 0;
-  int _captionIdx = 0;
+  int _turnId = 0;
+  bool _busy = false;
+  bool _listening = false;
+  bool _speaking = false;
   bool _muted = false;
-
-  List<String> get _captions => [
-    greetingFor(widget.speciesCode, widget.personaCode, widget.petName),
-    interactLineFor(widget.personaCode),
-    '主人，今天也辛苦啦，靠着我休息一下吧。',
-    '……嗯，我在认真听，你慢慢说。',
-    '嘿嘿，有什么开心的事也要第一时间告诉我哦！',
-  ];
+  String _userText = '';
+  String _petText = '';
+  late final VoiceEngine _engine;
 
   @override
   void initState() {
     super.initState();
+    _engine = ref.read(voiceEngineProvider);
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
       if (mounted) setState(() => _seconds++);
-    });
-    _captionTimer = Timer.periodic(const Duration(seconds: 4), (_) {
-      if (mounted) setState(() => _captionIdx++);
     });
   }
 
   @override
   void dispose() {
     _timer?.cancel();
-    _captionTimer?.cancel();
     super.dispose();
   }
 
   String get _clock {
     final m = _seconds ~/ 60;
-    final s = _seconds % 60;
-    return '${m.toString().padLeft(2, '0')}:${s.toString().padLeft(2, '0')}';
+    final sec = _seconds % 60;
+    return '${m.toString().padLeft(2, '0')}:${sec.toString().padLeft(2, '0')}';
+  }
+
+  String get _hint {
+    if (_speaking) return '它在说话…点大按钮可打断';
+    if (_listening) return '正在听你说话…';
+    if (_busy) return '它在想想…';
+    return '点一下，跟它说话';
+  }
+
+  Future<void> _turn() async {
+    if (_muted) {
+      setState(() => _petText = '（已静音）打开麦克风再和我说话吧');
+      return;
+    }
+    final id = ++_turnId;
+    bool alive() => mounted && id == _turnId;
+    setState(() {
+      _busy = true;
+      _listening = true;
+      _userText = '';
+      _petText = '';
+    });
+    final heard = await _engine.listenOnce();
+    if (!alive()) return;
+    setState(() {
+      _listening = false;
+      _userText = heard;
+    });
+    if (heard.trim().isEmpty) {
+      setState(() {
+        _petText = '嗯？我好像没听清……再说一次好不好？';
+        _busy = false;
+      });
+      return;
+    }
+    final reply = await ref.read(appProvider.notifier).voiceAsk(heard);
+    if (!alive()) return;
+    setState(() {
+      _speaking = true;
+      _petText = reply;
+    });
+    await _engine.speak(reply);
+    if (!alive()) return;
+    setState(() {
+      _speaking = false;
+      _busy = false;
+    });
+  }
+
+  void _interrupt() {
+    _turnId++;
+    setState(() {
+      _busy = false;
+      _listening = false;
+      _speaking = false;
+    });
   }
 
   @override
   Widget build(BuildContext context) {
-    final captions = _captions;
     return Scaffold(
       body: PetBackdrop(
         speciesCode: widget.speciesCode,
@@ -525,6 +650,31 @@ class _CallViewState extends State<_CallView> {
                 style: const TextStyle(color: Colors.white70, fontSize: 14),
               ),
               const Spacer(),
+              if (_userText.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(60, 0, 16, 10),
+                  child: Align(
+                    alignment: Alignment.centerRight,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 17,
+                        vertical: 12,
+                      ),
+                      decoration: BoxDecoration(
+                        color: PawmiColors.ink,
+                        borderRadius: BorderRadius.circular(24),
+                      ),
+                      child: Text(
+                        _userText,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 15.5,
+                          height: 1.45,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 34),
                 child: Container(
@@ -544,7 +694,9 @@ class _CallViewState extends State<_CallView> {
                     ],
                   ),
                   child: Text(
-                    captions[_captionIdx % captions.length],
+                    _petText.isNotEmpty
+                        ? _petText
+                        : (_listening ? '· · ·' : '在吗？点下面的麦克风，跟我说话吧'),
                     textAlign: TextAlign.center,
                     style: const TextStyle(
                       color: Color(0xFF333333),
@@ -554,9 +706,14 @@ class _CallViewState extends State<_CallView> {
                   ),
                 ),
               ),
-              const SizedBox(height: 22),
-              const _EqBars(),
+              const SizedBox(height: 20),
+              _EqBars(active: _listening || _speaking),
               const Spacer(),
+              Text(
+                _hint,
+                style: const TextStyle(color: Colors.white70, fontSize: 13),
+              ),
+              const SizedBox(height: 14),
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
@@ -565,17 +722,37 @@ class _CallViewState extends State<_CallView> {
                     label: _muted ? '已静音' : '静音',
                     onTap: () => setState(() => _muted = !_muted),
                   ),
-                  const SizedBox(width: 26),
+                  const SizedBox(width: 22),
+                  GestureDetector(
+                    onTap: _busy ? _interrupt : _turn,
+                    child: Container(
+                      width: 76,
+                      height: 76,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: _listening
+                            ? const Color(0xFFE05252)
+                            : PawmiColors.cream,
+                        boxShadow: const [
+                          BoxShadow(
+                            color: Colors.black38,
+                            blurRadius: 14,
+                            offset: Offset(0, 6),
+                          ),
+                        ],
+                      ),
+                      child: Icon(
+                        _speaking ? Icons.stop : Icons.mic,
+                        color: _listening ? Colors.white : PawmiColors.ink,
+                        size: 32,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 22),
                   _CallCtrl(
                     icon: Icons.call_end,
                     label: '挂断',
                     danger: true,
-                    onTap: () => Navigator.of(context).pop(),
-                  ),
-                  const SizedBox(width: 26),
-                  _CallCtrl(
-                    icon: Icons.keyboard,
-                    label: '写字条',
                     onTap: () => Navigator.of(context).pop(),
                   ),
                 ],
@@ -631,7 +808,8 @@ class _CallCtrl extends StatelessWidget {
 }
 
 class _EqBars extends StatefulWidget {
-  const _EqBars();
+  final bool active;
+  const _EqBars({this.active = true});
   @override
   State<_EqBars> createState() => _EqBarsState();
 }
@@ -660,8 +838,13 @@ class _EqBarsState extends State<_EqBars> with SingleTickerProviderStateMixin {
       builder: (_, __) => Row(
         mainAxisSize: MainAxisSize.min,
         children: List.generate(5, (i) {
-          final phase = (_c.value + i * 0.18) % 1.0;
-          final h = 10 + (phase < 0.5 ? phase * 2 : (1 - phase) * 2) * 16;
+          final double h;
+          if (widget.active) {
+            final phase = (_c.value + i * 0.18) % 1.0;
+            h = 10 + (phase < 0.5 ? phase * 2 : (1 - phase) * 2) * 16;
+          } else {
+            h = 8;
+          }
           return Container(
             width: 5,
             height: h,

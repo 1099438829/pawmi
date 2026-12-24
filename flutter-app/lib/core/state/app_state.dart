@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/models.dart';
 import '../network/api_client.dart';
+import '../services/ai_services.dart';
 
 /// 全局状态（Riverpod StateNotifier，PRD 指定方案）。
 /// 后端不可达时自动降级为本地演示逻辑（mockReply + 本地积分），
@@ -24,6 +25,7 @@ class AppState {
   final int interactCount;
   final bool greeted;
   final List<MemoryItem> memories;
+  final String memberTier; // free/silver/star（订阅档位）
 
   const AppState({
     this.speciesCode = 'cat',
@@ -41,6 +43,7 @@ class AppState {
     this.interactCount = 342,
     this.greeted = false,
     this.memories = seedMemories,
+    this.memberTier = 'free',
   });
 
   SpeciesData get species => speciesByCode(speciesCode);
@@ -62,6 +65,7 @@ class AppState {
     int? interactCount,
     bool? greeted,
     List<MemoryItem>? memories,
+    String? memberTier,
   }) {
     return AppState(
       speciesCode: speciesCode ?? this.speciesCode,
@@ -79,6 +83,7 @@ class AppState {
       interactCount: interactCount ?? this.interactCount,
       greeted: greeted ?? this.greeted,
       memories: memories ?? this.memories,
+      memberTier: memberTier ?? this.memberTier,
     );
   }
 }
@@ -87,6 +92,7 @@ class AppController extends StateNotifier<AppState> {
   AppController(this._api) : super(const AppState());
 
   final PawmiApi _api;
+  late final PhotoService _photoService = HttpPhotoService(_api);
   bool _adopted = false;
   bool _sessionTried = false;
   int _msgSeq = 0;
@@ -209,23 +215,88 @@ class AppController extends StateNotifier<AppState> {
   /// 宠物照片消息：表达想看照片时，在回复后补发一张宠物照片（对标 Replika 发照片互动）
   void _maybeSendPhoto(String text) {
     if (!wantsPhoto(text)) return;
+    unawaited(_deliverPhoto('daily'));
+  }
+
+  /// 生成并投递一张宠物照片（仅图片；配文已由回复文本承担）
+  Future<void> _deliverPhoto(String scene) async {
+    final photo = await _photoService.generate(
+      speciesCode: state.speciesCode,
+      personaCode: state.personaCode,
+      scene: scene,
+    );
     _push(
       ChatMessage(
         id: ++_msgSeq,
         isMe: false,
         text: '',
-        imageAsset: state.species.asset,
+        imageUrl: photo.url,
+        imageAsset: photo.asset,
       ),
     );
   }
 
-  /// 附件菜单「让它发张照片」：先打字配文，再发图
-  void requestPhoto() {
+  /// 附件菜单「让它发张照片」：先打字配文，再发图（AI 生图，未配置时回退海报图）
+  Future<void> requestPhoto({String scene = 'daily'}) async {
     _push(ChatMessage(id: ++_msgSeq, isMe: false, text: '', typing: true));
-    Future<void>.delayed(const Duration(milliseconds: 700), () {
-      _replaceLast(photoCaptionFor(state.personaCode));
-      _maybeSendPhoto('拍照');
-    });
+    final photo = await _photoService.generate(
+      speciesCode: state.speciesCode,
+      personaCode: state.personaCode,
+      scene: scene,
+    );
+    _replaceLast(photoCaptionFor(state.personaCode));
+    _push(
+      ChatMessage(
+        id: ++_msgSeq,
+        isMe: false,
+        text: '',
+        imageUrl: photo.url,
+        imageAsset: photo.asset,
+      ),
+    );
+  }
+
+  /// 通话界面用的一问一答（非流式）：返回宠物回复全文（供语音播报/字幕）
+  Future<String> voiceAsk(String text) async {
+    _push(ChatMessage(id: ++_msgSeq, isMe: true, text: text));
+    try {
+      final res = await _api.chatOnce(text);
+      final reply = (res['content'] as String?)?.trim() ?? '';
+      final earned = (res['points_earned'] as num?)?.toInt() ?? 2;
+      if (reply.isNotEmpty) {
+        _push(ChatMessage(id: ++_msgSeq, isMe: false, text: reply));
+        state = state.copyWith(
+          points: state.points + earned,
+          chatCount: state.chatCount + 1,
+        );
+        _maybeSendPhoto(text);
+        return reply;
+      }
+    } catch (_) {
+      // 落入本地演示
+    }
+    await Future<void>.delayed(const Duration(milliseconds: 600));
+    final reply = mockReply(text, state.personaCode);
+    _push(ChatMessage(id: ++_msgSeq, isMe: false, text: reply));
+    state = state.copyWith(
+      points: state.points + 2,
+      chatCount: state.chatCount + 1,
+    );
+    _maybeSendPhoto(text);
+    return reply;
+  }
+
+  /// 开通会员（mock 收银台成功后调用）：写入档位并到账积分赠送
+  void buyMembership(PlanTier plan) {
+    state = state.copyWith(
+      memberTier: plan.code,
+      points: state.points + plan.pointsBonus,
+    );
+    unawaited(
+      _api
+          .createMembershipOrder(plan.code)
+          .catchError((_) => <String, dynamic>{}),
+    );
   }
 
   /// 点击宠物互动：返回台词并计 +1（30s 冷却由 UI 层提示、服务端时间桶防刷）。

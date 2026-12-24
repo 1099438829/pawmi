@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../features/ar/ar_screen.dart';
 import '../../features/dressup/dressup_screen.dart';
 import '../../features/gift/gift_screen.dart';
 import '../../features/home/home_screen.dart';
 import '../../features/onboarding/onboarding_screens.dart';
+import '../../features/plans/plans_screen.dart';
 import '../../features/profile/profile_screen.dart';
 import '../../features/settings/settings_screen.dart';
 import '../../features/shop/shop_screen.dart';
@@ -40,6 +42,8 @@ final appRouter = GoRouter(
     GoRoute(path: '/profile', builder: (_, __) => const ProfileScreen()),
     GoRoute(path: '/settings', builder: (_, __) => const SettingsScreen()),
     GoRoute(path: '/gift', builder: (_, __) => const GiftScreen()),
+    GoRoute(path: '/ar', builder: (_, __) => const ArScreen()),
+    GoRoute(path: '/plans', builder: (_, __) => const PlansScreen()),
   ],
   errorBuilder: (_, state) =>
       Scaffold(body: Center(child: Text('页面不存在：${state.uri}'))),

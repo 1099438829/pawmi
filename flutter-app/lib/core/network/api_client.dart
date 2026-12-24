@@ -134,6 +134,27 @@ class PawmiApi {
       _req('PUT', '/festival/subscription', body);
 
   Future<Map<String, dynamic>> todayGifts() => _req('GET', '/gifts/today');
+
+  /// 非流式聊天（通话界面用）：返回 {content, points_earned, ...}
+  Future<Map<String, dynamic>> chatOnce(String content) =>
+      _req('POST', '/chat/messages?stream=false', {'content': content});
+
+  /// AI 生成宠物照片（后端 available=false 时客户端回退海报图）
+  Future<Map<String, dynamic>> generatePhoto({
+    required String species,
+    required String personaCode,
+    required String scene,
+  }) => _req('POST', '/photos/generate', {
+    'species': species,
+    'persona_code': personaCode,
+    'scene': scene,
+  });
+
+  Future<Map<String, dynamic>> membershipPlans() =>
+      _req('GET', '/membership/plans');
+
+  Future<Map<String, dynamic>> createMembershipOrder(String planCode) =>
+      _req('POST', '/membership/orders', {'plan_code': planCode});
 }
 
 class ApiException implements Exception {

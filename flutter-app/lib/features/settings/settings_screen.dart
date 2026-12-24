@@ -177,7 +177,7 @@ class SettingsScreen extends ConsumerWidget {
                           ),
                           const SizedBox(height: 14),
                           ElevatedButton(
-                            onPressed: () => context.go('/profile'),
+                            onPressed: () => context.go('/plans'),
                             style: ElevatedButton.styleFrom(
                               backgroundColor: PawmiColors.cream,
                               foregroundColor: PawmiColors.ink,
@@ -191,7 +191,7 @@ class SettingsScreen extends ConsumerWidget {
                               ),
                             ),
                             child: const Text(
-                              '看看惊喜包',
+                              '看会员套餐',
                               style: TextStyle(
                                 fontWeight: FontWeight.w800,
                                 fontSize: 14.5,
@@ -296,6 +296,7 @@ class SettingsScreen extends ConsumerWidget {
               ),
               _section('ACCOUNT'),
               _row('My Pawmi account', null, () => context.go('/profile')),
+              _row('会员套餐', '积分特典、专属装扮与 AR 滤镜', () => context.go('/plans')),
               _row('Your Privacy Choices', '广告与分析（默认关闭聊天上报）', null),
               _row('记忆与纪念日', '它记住的事、重要日子与惊喜开关', () => context.go('/profile')),
               _section('RESOURCES'),

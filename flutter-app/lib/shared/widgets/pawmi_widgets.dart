@@ -151,19 +151,32 @@ class ChatBubble extends StatelessWidget {
             ),
           ],
         ),
-        child: message.imageAsset != null
+        child: message.imageAsset != null || message.imageUrl != null
             ? Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   ClipRRect(
                     borderRadius: BorderRadius.circular(18),
-                    child: Image.asset(
-                      message.imageAsset!,
-                      width: 230,
-                      height: 168,
-                      fit: BoxFit.cover,
-                    ),
+                    child: message.imageUrl != null
+                        ? Image.network(
+                            message.imageUrl!,
+                            width: 230,
+                            height: 168,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, __, ___) => Image.asset(
+                              message.imageAsset ?? 'assets/pets/cat.jpg',
+                              width: 230,
+                              height: 168,
+                              fit: BoxFit.cover,
+                            ),
+                          )
+                        : Image.asset(
+                            message.imageAsset!,
+                            width: 230,
+                            height: 168,
+                            fit: BoxFit.cover,
+                          ),
                   ),
                   if (message.text.isNotEmpty) ...[
                     const SizedBox(height: 8),

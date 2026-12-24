@@ -133,27 +133,79 @@ const shopCatalog = <ShopItemData>[
   ShopItemData(12, 'bg_night', '星夜暖灯背景', 'background', 'background', 900, '🌙'),
 ];
 
+/// 订阅档位（与后端 billing.Plans 一一对应）
+class PlanTier {
+  final String code;
+  final String name;
+  final String tagline;
+  final int priceYuan;
+  final int pointsBonus;
+  final List<String> perks;
+  final bool highlight;
+  const PlanTier(
+    this.code,
+    this.name,
+    this.tagline,
+    this.priceYuan,
+    this.pointsBonus,
+    this.perks, {
+    this.highlight = false,
+  });
+}
+
+const planTiers = <PlanTier>[
+  PlanTier('free', '免费陪伴', '日常聊天与互动', 0, 0, [
+    'AI 聊天与长期记忆',
+    '每日登录与聊天积分',
+    '生日/纪念日提醒',
+    '节日惊喜包原价',
+  ]),
+  PlanTier('silver', '银铃会员', '给它多一点仪式感', 18, 500, [
+    '每月 +500 积分',
+    '节日惊喜包 8 折',
+    '专属会员头饰',
+    'AR 滤镜抢先用',
+  ]),
+  PlanTier('star', '星夜会员', '最完整的陪伴体验', 38, 1500, [
+    '每月 +1500 积分',
+    '节日惊喜包 6 折',
+    '每月赠一件专属装扮',
+    '优先体验新品种与新功能',
+    'AR 滤镜抢先用',
+  ], highlight: true),
+];
+
+PlanTier planByCode(String code) =>
+    planTiers.firstWhere((p) => p.code == code, orElse: () => planTiers.first);
+
 class ChatMessage {
   final int id;
   final bool isMe;
   final String text;
   final bool typing;
   final String? imageAsset; // 非空为图片消息（宠物照片，对标 Replika 发照片互动）
+  final String? imageUrl; // 非空为远程图片（AI 生成照片）
   const ChatMessage({
     required this.id,
     required this.isMe,
     required this.text,
     this.typing = false,
     this.imageAsset,
+    this.imageUrl,
   });
-  ChatMessage copyWith({String? text, bool? typing, String? imageAsset}) =>
-      ChatMessage(
-        id: id,
-        isMe: isMe,
-        text: text ?? this.text,
-        typing: typing ?? this.typing,
-        imageAsset: imageAsset ?? this.imageAsset,
-      );
+  ChatMessage copyWith({
+    String? text,
+    bool? typing,
+    String? imageAsset,
+    String? imageUrl,
+  }) => ChatMessage(
+    id: id,
+    isMe: isMe,
+    text: text ?? this.text,
+    typing: typing ?? this.typing,
+    imageAsset: imageAsset ?? this.imageAsset,
+    imageUrl: imageUrl ?? this.imageUrl,
+  );
 }
 
 class MemoryItem {
