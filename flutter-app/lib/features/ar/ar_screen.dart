@@ -105,7 +105,7 @@ class _ArScreenState extends ConsumerState<ArScreen> {
               ),
             ),
           ),
-          if (_torch) const DecoratedBox(color: Color(0x22FFF6D8)),
+          if (_torch) const ColoredBox(color: Color(0x22FFF6D8)),
           // 点击任意位置放置宠物（正式版为平面命中测试）
           GestureDetector(
             onTap: _place,
