@@ -60,9 +60,13 @@ class _DressUpScreenState extends ConsumerState<DressUpScreen> {
                 child: Stack(
                   children: [
                     Positioned.fill(
-                      child: Pet3DView(speciesCode: state.speciesCode),
+                      child: Pet3DView(
+                        speciesCode: state.speciesCode,
+                        accessories: state.outfitCodes,
+                      ),
                     ),
-                    if (wornEmoji != null)
+                    if (!use3d &&
+                        wornEmoji != null) // 3D 开启时饰品已叠在宠物身上，emoji 仅作海报兜底
                       Positioned(
                         top: _slot == 'headwear' ? 30 : 80,
                         left: 0,

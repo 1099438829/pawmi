@@ -3,7 +3,7 @@
 /// 保证脚手架在无后端环境也能完整走查流程（正式版应移除兜底或仅保留 fallback 配置）。
 
 class SpeciesData {
-  final String code; // cat/dog/rabbit/hamster
+  final String code; // cat/dog/rabbit/hamster/fox/penguin/panda/axolotl
   final String name;
   final String asset;
   final String defaultPersona;
@@ -15,12 +15,16 @@ const speciesList = <SpeciesData>[
   SpeciesData('dog', '小狗', 'assets/pets/dog.jpg', 'dog_lively'),
   SpeciesData('rabbit', '小兔子', 'assets/pets/rabbit.jpg', 'rabbit_calm'),
   SpeciesData('hamster', '小仓鼠', 'assets/pets/hamster.jpg', 'hamster_foodie'),
+  SpeciesData('fox', '小狐狸', 'assets/pets/fox.jpg', 'fox_clever'),
+  SpeciesData('penguin', '小企鹅', 'assets/pets/penguin.jpg', 'penguin_waddle'),
+  SpeciesData('panda', '小熊猫', 'assets/pets/panda.jpg', 'panda_sleepy'),
+  SpeciesData('axolotl', '美西螈', 'assets/pets/axolotl.jpg', 'axolotl_heal'),
 ];
 
 SpeciesData speciesByCode(String code) => speciesList.firstWhere(
-  (s) => s.code == code,
-  orElse: () => speciesList.first,
-);
+      (s) => s.code == code,
+      orElse: () => speciesList.first,
+    );
 
 class PersonaData {
   final String code;
@@ -81,12 +85,44 @@ const personaList = <PersonaData>[
     '「唔……你来啦。我正想着瓜子呢，你怎么样呀？」',
     true,
   ),
+  PersonaData(
+    'fox_clever',
+    '机灵小狐狸',
+    'fox',
+    '聪明伶俐，总有说不完的小主意',
+    '「嘿！想到一个好玩的，快过来快过来！」',
+    true,
+  ),
+  PersonaData(
+    'penguin_waddle',
+    '摇摇小企鹅',
+    'penguin',
+    '走路摇摇摆摆，心里装满小欢喜',
+    '「主人！我摇摇摆摆来接你啦，今天过得好吗？」',
+    true,
+  ),
+  PersonaData(
+    'panda_sleepy',
+    '贪睡小熊猫',
+    'panda',
+    '抱着竹子，睡着了也惦记你',
+    '「唔……你来啦。我刚睡醒，竹子给你一半好不好？」',
+    true,
+  ),
+  PersonaData(
+    'axolotl_heal',
+    '治愈美西螈',
+    'axolotl',
+    '软软糯糯，笑起来像在发光',
+    '「你好呀……看到你，我的腮都开心地飘起来了。」',
+    true,
+  ),
 ];
 
 PersonaData personaByCode(String code) => personaList.firstWhere(
-  (p) => p.code == code,
-  orElse: () => personaList.first,
-);
+      (p) => p.code == code,
+      orElse: () => personaList.first,
+    );
 
 class ShopItemData {
   final int id; // 与 Go seed 的 item id 对齐
@@ -131,6 +167,21 @@ const shopCatalog = <ShopItemData>[
   ShopItemData(10, 'bg_peach', '蜜桃午后背景', 'background', 'background', 600, '🌸'),
   ShopItemData(11, 'bg_sage', '森系晨雾背景', 'background', 'background', 600, '🌿'),
   ShopItemData(12, 'bg_night', '星夜暖灯背景', 'background', 'background', 900, '🌙'),
+  ShopItemData(13, 'bear_ears', '小熊耳朵发箍', 'headwear', 'headwear', 120, '🐻'),
+  ShopItemData(14, 'star_clip', '星星发夹', 'headwear', 'headwear', 130, '⭐'),
+  ShopItemData(15, 'sunflower', '向日葵', 'prop', 'prop', 170, '🌻'),
+  ShopItemData(16, 'crown', '小皇冠', 'headwear', 'headwear', 650, '👑'),
+  ShopItemData(17, 'sailor', '水手小开衫', 'outfit', 'outfit', 320, '⛵'),
+  ShopItemData(18, 'berry_dress', '莓果连衣裙', 'outfit', 'outfit', 340, '👗'),
+  ShopItemData(19, 'star_cape', '星星斗篷', 'outfit', 'outfit', 380, '✨'),
+  ShopItemData(20, 'bow_tie', '小领结', 'collar', 'collar', 140, '👔'),
+  ShopItemData(21, 'pearl_necklace', '珍珠项链', 'collar', 'collar', 290, '📿'),
+  ShopItemData(22, 'bubble_tea', '珍珠奶茶', 'prop', 'prop', 190, '🧋'),
+  ShopItemData(23, 'fish_cookie', '小鱼饼干', 'prop', 'prop', 160, '🐟'),
+  ShopItemData(24, 'balloon', '红气球', 'prop', 'prop', 210, '🎈'),
+  ShopItemData(25, 'bamboo_snack', '竹笋小点心', 'prop', 'prop', 180, '🎍'),
+  ShopItemData(26, 'carrot', '胡萝卜玩偶', 'prop', 'prop', 150, '🥕'),
+  ShopItemData(27, 'seed_pouch', '瓜子小布袋', 'prop', 'prop', 170, '🌰'),
 ];
 
 /// 订阅档位（与后端 billing.Plans 一一对应）
@@ -166,13 +217,20 @@ const planTiers = <PlanTier>[
     '专属会员头饰',
     'AR 滤镜抢先用',
   ]),
-  PlanTier('star', '星夜会员', '最完整的陪伴体验', 38, 1500, [
-    '每月 +1500 积分',
-    '节日惊喜包 6 折',
-    '每月赠一件专属装扮',
-    '优先体验新品种与新功能',
-    'AR 滤镜抢先用',
-  ], highlight: true),
+  PlanTier(
+      'star',
+      '星夜会员',
+      '最完整的陪伴体验',
+      38,
+      1500,
+      [
+        '每月 +1500 积分',
+        '节日惊喜包 6 折',
+        '每月赠一件专属装扮',
+        '优先体验新品种与新功能',
+        'AR 滤镜抢先用',
+      ],
+      highlight: true),
 ];
 
 PlanTier planByCode(String code) =>
@@ -198,14 +256,15 @@ class ChatMessage {
     bool? typing,
     String? imageAsset,
     String? imageUrl,
-  }) => ChatMessage(
-    id: id,
-    isMe: isMe,
-    text: text ?? this.text,
-    typing: typing ?? this.typing,
-    imageAsset: imageAsset ?? this.imageAsset,
-    imageUrl: imageUrl ?? this.imageUrl,
-  );
+  }) =>
+      ChatMessage(
+        id: id,
+        isMe: isMe,
+        text: text ?? this.text,
+        typing: typing ?? this.typing,
+        imageAsset: imageAsset ?? this.imageAsset,
+        imageUrl: imageUrl ?? this.imageUrl,
+      );
 }
 
 class MemoryItem {
@@ -239,6 +298,14 @@ String photoCaptionFor(String personaCode) {
       return '拍好啦……今天的我，是不是很乖？';
     case 'hamster_foodie':
       return '唔——拍好啦！正好爪子上还有瓜子屑，不许笑我！';
+    case 'fox_clever':
+      return '嘿嘿！这张拍得我毛都发光了吧？📸';
+    case 'penguin_waddle':
+      return '摇摇摆摆拍好啦……有没有很可爱？';
+    case 'panda_sleepy':
+      return '唔……拍好啦。是不是有点困？眼睛都快闭上了……';
+    case 'axolotl_heal':
+      return '拍好啦……你看，我的腮是不是在笑？';
     default:
       return '喏！这是刚刚拍的我，好不好看？';
   }
@@ -265,6 +332,14 @@ String mockReply(String text, String personaCode) {
       return '嗯……我慢慢听着呢，你继续说就好。';
     case 'hamster_foodie':
       return '唔……说到这个，我突然好想吃瓜子。你今天吃好吃的了吗？';
+    case 'fox_clever':
+      return '哦？这个有意思！快跟我说说，我帮你一起想办法！';
+    case 'penguin_waddle':
+      return '哇……听起来好温暖。我摇摇尾巴表示赞同！';
+    case 'panda_sleepy':
+      return '唔……嗯嗯，我听着呢。说完我们一起睡个午觉吧。';
+    case 'axolotl_heal':
+      return '嗯……慢慢说就好，我漂在水里听着呢。';
     default:
       return '真的吗？让我蹭蹭！你最喜欢跟我说了，对不对？';
   }
@@ -279,6 +354,14 @@ String greetingFor(String speciesCode, String personaCode, String petName) {
       return '你好呀……今天，想跟我聊聊吗？我慢慢听。';
     case 'hamster':
       return '唔……你来啦。我正想着瓜子呢，你今天怎么样呀？';
+    case 'fox':
+      return '嘿！你回来啦！想到一个好玩的，快过来快过来！';
+    case 'penguin':
+      return '主人！我摇摇摆摆来接你啦，今天过得好吗？';
+    case 'panda':
+      return '唔……你来啦。我刚睡醒，竹子给你一半好不好？';
+    case 'axolotl':
+      return '你好呀……看到你，我的腮都开心地飘起来了。';
     default:
       return '主人回来啦！今天累不累呀？让我蹭蹭……有什么心事都可以和我说说哦。';
   }
@@ -294,6 +377,14 @@ String interactLineFor(String personaCode) {
       return '嗯？我在听哦。';
     case 'hamster_foodie':
       return '哎呀——陪我吃口瓜子再聊嘛';
+    case 'fox_clever':
+      return '嘿嘿，被我逮到啦！';
+    case 'penguin_waddle':
+      return '摇啊摇……主人摸摸我啦？';
+    case 'panda_sleepy':
+      return '唔……再摸一下，我就醒了。';
+    case 'axolotl_heal':
+      return '嘿……腮都飘起来了，好舒服。';
     default:
       return '蹭蹭……就一下，再一下嘛';
   }

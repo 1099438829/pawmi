@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../core/models/models.dart';
 import '../../core/state/app_state.dart';
 import '../../core/theme/app_theme.dart';
 import '../../shared/widgets/pawmi_widgets.dart';
@@ -244,8 +243,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final line = ref.read(appProvider.notifier).interact();
     // 3D 模式：随机播放一次性互动剪辑（无 3D 时仅状态变化、无副作用）
     _anim.play(
-      const [PetAnim.nuzzle, PetAnim.wag, PetAnim.tilt, PetAnim.roll][_rng
-          .nextInt(4)],
+      const [
+        PetAnim.nuzzle,
+        PetAnim.wag,
+        PetAnim.tilt,
+        PetAnim.roll
+      ][_rng.nextInt(4)],
     );
     setState(() {
       _bubble = line;
@@ -321,6 +324,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         speciesCode: state.speciesCode,
                         animationName: _anim.clip,
                         animationKey: _anim.seq,
+                        accessories: state.outfitCodes,
                       ),
                       if (_wiggling)
                         const Center(

@@ -80,7 +80,10 @@ class _ArScreenState extends ConsumerState<ArScreen> {
   Widget build(BuildContext context) {
     final state = ref.watch(appProvider);
     final petView = use3d
-        ? Pet3DView(speciesCode: state.speciesCode)
+        ? Pet3DView(
+            speciesCode: state.speciesCode,
+            accessories: state.outfitCodes,
+          )
         : Image.asset(
             state.species.asset,
             height: 320,

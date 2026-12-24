@@ -20,6 +20,8 @@ class AppState {
   final Set<int> ownedIds;
   final Map<String, String> outfitEmoji; // slot -> emoji
   final Map<String, String> outfitName; // slot -> 商品名
+  final Map<String, String>
+      outfitCodes; // slot -> 商品编码（3D 饰品模型 accessories/{code}.glb）
   final String background; // bluehour/peach/sage/night
   final int chatCount;
   final int interactCount;
@@ -38,6 +40,7 @@ class AppState {
     this.ownedIds = const {1, 4, 6},
     this.outfitEmoji = const {'headwear': '🎀'},
     this.outfitName = const {'headwear': '粉色蝴蝶结'},
+    this.outfitCodes = const {'headwear': 'bow_pink'},
     this.background = 'bluehour',
     this.chatCount = 96,
     this.interactCount = 342,
@@ -60,6 +63,7 @@ class AppState {
     Set<int>? ownedIds,
     Map<String, String>? outfitEmoji,
     Map<String, String>? outfitName,
+    Map<String, String>? outfitCodes,
     String? background,
     int? chatCount,
     int? interactCount,
@@ -78,6 +82,7 @@ class AppState {
       ownedIds: ownedIds ?? this.ownedIds,
       outfitEmoji: outfitEmoji ?? this.outfitEmoji,
       outfitName: outfitName ?? this.outfitName,
+      outfitCodes: outfitCodes ?? this.outfitCodes,
       background: background ?? this.background,
       chatCount: chatCount ?? this.chatCount,
       interactCount: interactCount ?? this.interactCount,
@@ -313,6 +318,7 @@ class AppController extends StateNotifier<AppState> {
     state = state.copyWith(
       outfitEmoji: {...state.outfitEmoji, item.slot: item.emoji},
       outfitName: {...state.outfitName, item.slot: item.name},
+      outfitCodes: {...state.outfitCodes, item.slot: item.code},
       ownedIds: {...state.ownedIds, item.id},
       background: item.slot == 'background'
           ? backgroundForItem(item.code)

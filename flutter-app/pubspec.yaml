@@ -28,7 +28,7 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
-    - assets/pets/cat.jpg
-    - assets/pets/dog.jpg
-    - assets/pets/rabbit.jpg
-    - assets/pets/hamster.jpg
+    # 海报（兜底 / 选种头像，8 物种）+ 3D 宠物模型 + 3D 饰品模型（按商品编码命名）
+    - assets/pets/
+    - assets/models/
+    - assets/models/accessories/
