@@ -27,6 +27,10 @@ final appRouter = GoRouter(
       builder: (_, __) => const NamePetScreen(),
     ),
     GoRoute(
+      path: '/onboarding/outfit',
+      builder: (_, __) => const ChooseOutfitScreen(),
+    ),
+    GoRoute(
       path: '/onboarding/preparing',
       builder: (_, __) => const PreparingScreen(),
     ),

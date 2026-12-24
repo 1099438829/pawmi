@@ -643,12 +643,203 @@ class _NamePetScreenState extends ConsumerState<NamePetScreen> {
                         : _ownerCtrl.text.trim(),
                     birthdayMd: _birthdayCtrl.text.trim(),
                   );
-              await ref.read(appProvider.notifier).adopt();
-              if (context.mounted) context.go('/onboarding/preparing');
+              if (context.mounted) context.go('/onboarding/outfit');
             },
           ),
           const SizedBox(height: 28),
         ],
+      ),
+    );
+  }
+}
+
+/// 选第一套穿搭（对标截图3「Continue to outfits」→截图4）：领养时免费选一件/套，之后在商店用积分换。
+class ChooseOutfitScreen extends ConsumerStatefulWidget {
+  const ChooseOutfitScreen({super.key});
+  @override
+  ConsumerState<ChooseOutfitScreen> createState() => _ChooseOutfitScreenState();
+}
+
+class _ChooseOutfitScreenState extends ConsumerState<ChooseOutfitScreen> {
+  final Map<String, ShopItemData> _picked = {};
+
+  @override
+  Widget build(BuildContext context) {
+    final state = ref.watch(appProvider);
+    final notifier = ref.read(appProvider.notifier);
+    final items = shopCatalog.where((i) => !i.limited).toList();
+    final bgItem = _picked['background'];
+    final bgCode = bgItem != null
+        ? notifier.backgroundForItem(bgItem.code)
+        : state.background;
+    return Scaffold(
+      body: PetBackdrop(
+        speciesCode: state.speciesCode,
+        background: bgCode,
+        child: SafeArea(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                child: GlassCircleButton(
+                  icon: Icons.arrow_back_ios_new,
+                  onTap: () => context.go('/onboarding/name'),
+                ),
+              ),
+              Expanded(
+                child: Stack(
+                  children: [
+                    if (_picked['headwear'] != null)
+                      Positioned(
+                        top: 24,
+                        left: 0,
+                        right: 0,
+                        child: Center(
+                          child: Text(
+                            _picked['headwear']!.emoji,
+                            style: const TextStyle(fontSize: 56),
+                          ),
+                        ),
+                      ),
+                    if (_picked['outfit'] != null)
+                      Positioned(
+                        top: 112,
+                        left: 0,
+                        right: 0,
+                        child: Center(
+                          child: Text(
+                            _picked['outfit']!.emoji,
+                            style: const TextStyle(fontSize: 64),
+                          ),
+                        ),
+                      ),
+                    if (_picked['collar'] != null)
+                      Positioned(
+                        top: 196,
+                        left: 0,
+                        right: 0,
+                        child: Center(
+                          child: Text(
+                            _picked['collar']!.emoji,
+                            style: const TextStyle(fontSize: 44),
+                          ),
+                        ),
+                      ),
+                    if (_picked['prop'] != null)
+                      Positioned(
+                        top: 150,
+                        right: 42,
+                        child: Text(
+                          _picked['prop']!.emoji,
+                          style: const TextStyle(fontSize: 46),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              const Padding(
+                padding: EdgeInsets.fromLTRB(26, 4, 26, 0),
+                child: Text(
+                  '挑一套见面装',
+                  style: TextStyle(
+                    color: PawmiColors.paper,
+                    fontSize: 30,
+                    fontWeight: FontWeight.w800,
+                    shadows: [Shadow(color: Colors.black45, blurRadius: 12)],
+                  ),
+                ),
+              ),
+              const Padding(
+                padding: EdgeInsets.fromLTRB(26, 8, 26, 0),
+                child: Text(
+                  '领养时免费选，日后在商店用积分换更多花样',
+                  style: TextStyle(color: Colors.white70, fontSize: 13.5),
+                ),
+              ),
+              const SizedBox(height: 14),
+              SizedBox(
+                height: 132,
+                child: ListView.builder(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 18),
+                  itemCount: items.length,
+                  itemBuilder: (_, idx) {
+                    final item = items[idx];
+                    final on = _picked[item.slot]?.id == item.id;
+                    return GestureDetector(
+                      onTap: () => setState(() => _picked[item.slot] = item),
+                      child: Container(
+                        width: 104,
+                        margin: const EdgeInsets.only(right: 12),
+                        padding: const EdgeInsets.symmetric(
+                          vertical: 12,
+                          horizontal: 8,
+                        ),
+                        decoration: BoxDecoration(
+                          color: PawmiColors.paper,
+                          borderRadius: BorderRadius.circular(18),
+                          border: Border.all(
+                            color: on ? Colors.white : Colors.transparent,
+                            width: 3,
+                          ),
+                          boxShadow: const [
+                            BoxShadow(
+                              color: Colors.black26,
+                              blurRadius: 10,
+                              offset: Offset(0, 5),
+                            ),
+                          ],
+                        ),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(
+                              item.emoji,
+                              style: const TextStyle(fontSize: 36),
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              item.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: PawmiColors.ink,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            const Text(
+                              '领养礼物',
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: PawmiColors.gold,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+              const SizedBox(height: 16),
+              PawmiCta(
+                text: _picked.isEmpty ? '直接领养  >' : '选好啦，继续  >',
+                onPressed: () async {
+                  for (final item in _picked.values) {
+                    notifier.wearItem(item);
+                  }
+                  await notifier.adopt();
+                  if (context.mounted) context.go('/onboarding/preparing');
+                },
+              ),
+              const SizedBox(height: 28),
+            ],
+          ),
+        ),
       ),
     );
   }
