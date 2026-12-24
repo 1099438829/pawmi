@@ -1,0 +1,34 @@
+name: pawmi
+description: "Pawmi 帕米 — 会记住你的 3D 虚拟宠物陪伴 App（Flutter）"
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.3.0 <4.0.0'
+  flutter: '>=3.19.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.8
+  # 状态管理（PRD 指定）
+  flutter_riverpod: ^2.5.1
+  # 路由（PRD 指定）
+  go_router: ^14.2.0
+  # 网络：普通 JSON + SSE 流式聊天
+  http: ^1.2.2
+  # 3D 预览：GLB 模型（USE_3D=true 且放入 assets/models/*.glb 后启用，见 shared/widgets/pet_3d_view.dart）
+  model_viewer_plus: ^1.8.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/pets/cat.jpg
+    - assets/pets/dog.jpg
+    - assets/pets/rabbit.jpg
+    - assets/pets/hamster.jpg

@@ -1,0 +1,16 @@
+**/node_modules/
+**/dist/
+flutter-app/.dart_tool/
+flutter-app/build/
+backend-go/pawmi-server
+*.log
+**/.env
+
+# 工作区临时产物（便携 PG、下载包）
+/pg-portable/
+/pgdata-test/
+*.deb
+*.jar
+/prototype/src.template.html
+**/src.template.html
+/assets/pets/*.png
