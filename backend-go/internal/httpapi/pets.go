@@ -12,8 +12,8 @@ import (
 )
 
 type speciesInfo struct {
-	Code         string `json:"code"`
-	Name         string `json:"name"`
+	Code           string `json:"code"`
+	Name           string `json:"name"`
 	DefaultPersona string `json:"default_persona"`
 }
 
@@ -24,6 +24,10 @@ func (s *Server) handleSpecies(c *gin.Context) {
 		{Code: "dog", Name: "小狗", DefaultPersona: "dog_lively"},
 		{Code: "rabbit", Name: "小兔子", DefaultPersona: "rabbit_calm"},
 		{Code: "hamster", Name: "小仓鼠", DefaultPersona: "hamster_foodie"},
+		{Code: "fox", Name: "小狐狸", DefaultPersona: "fox_clever"},
+		{Code: "penguin", Name: "小企鹅", DefaultPersona: "penguin_waddle"},
+		{Code: "panda", Name: "小熊猫", DefaultPersona: "panda_sleepy"},
+		{Code: "axolotl", Name: "美西螈", DefaultPersona: "axolotl_heal"},
 	}
 	c.JSON(http.StatusOK, gin.H{"species": out})
 }
