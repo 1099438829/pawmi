@@ -26,6 +26,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   Timer? _bubbleTimer;
   DateTime? _lastInteract;
   bool _wiggling = false;
+  final _anim = PetAnimController();
+  final _rng = math.Random();
 
   @override
   void initState() {
@@ -64,11 +66,22 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     });
   }
 
+  void _toggleSleep() {
+    _anim.toggleSleep();
+    setState(() => _bubble = _anim.sleeping ? '💤 它睡着啦，晚安（再点一下叫醒它）' : '☀️ 它醒啦');
+    _bubbleTimer?.cancel();
+    _bubbleTimer = Timer(const Duration(milliseconds: 2500), () {
+      if (mounted) setState(() => _bubble = null);
+    });
+  }
+
   void _tapPet() {
     final now = DateTime.now();
     final cooled =
         _lastInteract == null || now.difference(_lastInteract!).inSeconds >= 30;
     final line = ref.read(appProvider.notifier).interact();
+    // 3D 模式：随机播放一个一次性互动剪辑（无 3D 时仅部件重建、无副作用）
+    _anim.play(const [PetAnim.nuzzle, PetAnim.wag, PetAnim.tilt, PetAnim.roll][_rng.nextInt(4)]);
     setState(() {
       _bubble = line;
       _wiggling = true;
@@ -77,6 +90,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     // 入场动画结束后复位
     Future<void>.delayed(const Duration(milliseconds: 650), () {
       if (mounted) setState(() => _wiggling = false);
+    });
+    // 互动剪辑播完回 idle 待机
+    Future<void>.delayed(const Duration(milliseconds: 1800), () {
+      if (mounted) {
+        _anim.playIdle();
+        setState(() {});
+      }
     });
     _bubbleTimer?.cancel();
     _bubbleTimer = Timer(const Duration(milliseconds: 2000), () {
@@ -129,9 +149,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 child: GestureDetector(
                   behavior: HitTestBehavior.translucent,
                   onTap: _tapPet,
+                  onLongPress: _toggleSleep,
                   child: Stack(
                     children: [
-                      Pet3DView(speciesCode: state.speciesCode),
+                      Pet3DView(speciesCode: state.speciesCode, animationName: _anim.clip, animationKey: _anim.seq),
                       if (_wiggling)
                         const Center(
                           child: Padding(
