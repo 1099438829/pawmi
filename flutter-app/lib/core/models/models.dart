@@ -389,3 +389,60 @@ String interactLineFor(String personaCode) {
       return '蹭蹭……就一下，再一下嘛';
   }
 }
+
+/// 宠物玩耍技能：随互动次数（interactCount）逐步解锁，clip 与 GLB 动画剪辑同名。
+class PetSkill {
+  final String code;
+  final String name;
+  final String emoji;
+  final String clip;
+  final int unlockInteract; // 解锁所需累计互动次数
+  final String line; // 播放时的气泡台词
+  const PetSkill(
+    this.code,
+    this.name,
+    this.emoji,
+    this.clip,
+    this.unlockInteract,
+    this.line,
+  );
+}
+
+const petSkills = <PetSkill>[
+  PetSkill('nuzzle', '蹭蹭', '🥰', 'interact_nuzzle', 0, '蹭蹭……就一下，再一下嘛'),
+  PetSkill('wag', '摇尾巴', '🐾', 'interact_wag', 0, '嘿嘿！尾巴都摇出小花啦！'),
+  PetSkill('tilt', '歪头', '🤔', 'interact_tilt', 0, '嗯？怎么啦？'),
+  PetSkill('wave', '挥手打招呼', '👋', 'wave_hello', 10, '主人好！我在这里等你好久啦！'),
+  PetSkill('roll', '打滚', '🌀', 'interact_roll', 25, '看我打滚！再看一次！'),
+  PetSkill('stretch', '伸懒腰', '🥱', 'stretch', 50, '啊呜——伸个大懒腰！'),
+  PetSkill('jump', '开心跳', '🎉', 'happy_jump', 80, '好开心好开心！'),
+  PetSkill('dance', '跳舞', '💃', 'happy_dance', 120, '跟着节奏扭一扭，跳起小舞步！'),
+  PetSkill('pounce', '扑玩球', '🧶', 'play_pounce', 180, '看到球球啦，扑！'),
+  PetSkill('gift', '送礼物', '🎁', 'gift_present', 250, '小礼物送给你！'),
+  PetSkill('cake', '吃蛋糕', '🍰', 'eat_cake', 320, '呜姆——好好吃！'),
+];
+
+bool skillUnlocked(PetSkill skill, int interactCount) =>
+    interactCount >= skill.unlockInteract;
+
+/// 主动打招呼短句（进入主页挥手时 + 久未互动时随机触发，按物种区分语气）。
+String proactiveGreetingFor(String speciesCode) {
+  switch (speciesCode) {
+    case 'dog':
+      return '主人主人！我在等你啦！';
+    case 'rabbit':
+      return '你回来啦……我一直在认真等哦。';
+    case 'hamster':
+      return '唔……你来啦！爪子都等软啦。';
+    case 'fox':
+      return '嘿！你回来啦，想我没？';
+    case 'penguin':
+      return '主人！我摇摇摆摆来迎接你啦！';
+    case 'panda':
+      return '唔……你来啦，我刚醒。';
+    case 'axolotl':
+      return '你好呀……看到你真开心。';
+    default:
+      return '主人回来啦！让我蹭蹭……';
+  }
+}

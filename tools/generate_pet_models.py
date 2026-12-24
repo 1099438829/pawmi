@@ -10,7 +10,8 @@ Pawmi 程序化 3D 宠物模型生成器。
 
 每个物种 GLB 含与 PetAnim 枚举同名的动画剪辑：
 idle_breath / idle_tail / interact_nuzzle / interact_wag / interact_tilt /
-interact_roll / sleep / happy_jump / gift_present / eat_cake
+interact_roll / sleep / happy_jump / gift_present / eat_cake /
+wave_hello / happy_dance / play_pounce / stretch
 
 运行：python3 tools/generate_pet_models.py
 """
@@ -755,6 +756,83 @@ def build_clips(b, code, cfg, head_t, arm_bases, ear_bases, body_y):
             t, v = sampled(D, lambda t, base=base: (-1.05 + 0.28 * math.sin(2 * math.pi * 3 * t / D), base[1], base[2]), 37)
             _track_rot(b, tr, nm, t, v)
         b.animation("eat_cake", tr)
+
+        # wave_hello：挥手打招呼（右臂抬起摆动 + 歪头）
+        tr = []
+        D = 2.0
+        base_r = arm_bases.get("armR", (0, 0, 0.18))
+        t, v = sampled(D, lambda t: (-1.9 * math.sin(math.pi * t / D), base_r[1], base_r[2] + 0.5 * math.sin(6 * math.pi * t / D) * math.sin(math.pi * t / D)), 33)
+        _track_rot(b, tr, "armR", t, v)
+        t, v = sampled(D, lambda t: (0.05 * math.sin(math.pi * t / D), 0, 0.22 * math.sin(math.pi * t / D)), 33)
+        _track_rot(b, tr, "head", t, v)
+        b.animation("wave_hello", tr)
+
+        # happy_dance：开心跳舞（弹跳 + 身体摇摆 + 双臂交替摆动 + 歪头点拍）
+        tr = []
+        D = 2.8
+        t, v = sampled(D, lambda t: (0, 0.09 * abs(math.sin(math.pi * 4 * t / D)), 0), 41)
+        _track_trs(b, tr, "root", "translation", t, v)
+        t, v = sampled(D, lambda t: (0, 0.35 * math.sin(2 * math.pi * 2 * t / D), 0.12 * math.sin(2 * math.pi * 4 * t / D)), 41)
+        _track_rot(b, tr, "body", t, v)
+        for nm, base in arm_bases.items():
+            ph = 0.0 if nm == "armL" else math.pi
+            sgn = -1 if nm == "armL" else 1
+            t, v = sampled(D, lambda t, base=base, ph=ph, sgn=sgn: (-0.9 + 0.5 * math.sin(2 * math.pi * 4 * t / D + ph), base[1], base[2] + sgn * 0.35 * math.sin(2 * math.pi * 2 * t / D)), 41)
+            _track_rot(b, tr, nm, t, v)
+        t, v = sampled(D, lambda t: (0, 0, 0.18 * math.sin(2 * math.pi * 4 * t / D)), 41)
+        _track_rot(b, tr, "head", t, v)
+        b.animation("happy_dance", tr)
+
+        # play_pounce：扑玩球（蹲伏蓄力 → 腾空前扑 → 落地，最后轻轻回正）
+        tr = []
+        D = 1.4
+
+        def ph_y(t):
+            u = t / D
+            if u < 0.3:
+                return -0.04 * (u / 0.3)
+            if u < 0.65:
+                return -0.04 + 0.30 * math.sin(math.pi * (u - 0.3) / 0.35)
+            return 0.26 * (1 - (u - 0.65) / 0.35)
+
+        def ph_z(t):
+            u = t / D
+            if u < 0.3:
+                return 0.0
+            if u < 0.8:
+                return 0.38 * min(1.0, (u - 0.3) / 0.35)
+            return 0.38 * (1 - (u - 0.8) / 0.2)
+
+        def ph_pitch(t):
+            u = t / D
+            if u < 0.3:
+                return 0.25 * (u / 0.3)
+            if u < 0.65:
+                return 0.25 - 0.85 * ((u - 0.3) / 0.35)
+            return -0.6 * (1 - (u - 0.65) / 0.35)
+
+        t, v = sampled(D, lambda t: (0, ph_y(t), ph_z(t)), 33)
+        _track_trs(b, tr, "root", "translation", t, v)
+        t, v = sampled(D, lambda t: (ph_pitch(t), 0, 0), 33)
+        _track_rot(b, tr, "body", t, v)
+        for nm, base in ear_bases.items():
+            t, v = sampled(D, lambda t, base=base: (base[0] - 0.45 * max(0.0, math.sin(math.pi * min(1.0, max(0.0, (t / D - 0.25) / 0.5)))), base[1], base[2]), 33)
+            _track_rot(b, tr, nm, t, v)
+        b.animation("play_pounce", tr)
+
+        # stretch：伸懒腰（身体前倾 + 头低 + 双臂前伸 + 尾巴上翘）
+        tr = []
+        D = 2.2
+        t, v = sampled(D, lambda t: (0.5 * math.sin(math.pi * t / D), 0, 0), 29)
+        _track_rot(b, tr, "body", t, v)
+        t, v = sampled(D, lambda t: (0.3 * math.sin(math.pi * t / D), 0, 0), 29)
+        _track_rot(b, tr, "head", t, v)
+        for nm, base in arm_bases.items():
+            t, v = sampled(D, lambda t, base=base: (base[0] - 0.8 * math.sin(math.pi * t / D), base[1], base[2]), 29)
+            _track_rot(b, tr, nm, t, v)
+        t, v = sampled(D, lambda t: (tail_base + 0.35 * math.sin(math.pi * t / D), 0, 0), 29)
+        _track_rot(b, tr, "tail1", t, v)
+        b.animation("stretch", tr)
 
     clips()
 

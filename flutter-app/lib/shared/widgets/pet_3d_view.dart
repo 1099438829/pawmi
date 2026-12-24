@@ -14,7 +14,8 @@ const bool use3d = bool.fromEnvironment('USE_3D', defaultValue: true);
 
 /// 宠物动画剪辑名（与 GLB 内的 animation.name 一一对应；切物种时需同名剪辑齐备）。
 /// 交付清单 docs/01 第 6 节：idle_breath / idle_tail / interact_nuzzle / interact_wag /
-/// interact_tilt / interact_roll / sleep / happy_jump / gift_present / eat_cake。
+/// interact_tilt / interact_roll / sleep / happy_jump / gift_present / eat_cake /
+/// wave_hello / happy_dance / play_pounce / stretch。
 enum PetAnim {
   idle('idle_breath'),
   idleAlt('idle_tail'),
@@ -25,10 +26,22 @@ enum PetAnim {
   sleep('sleep'),
   happy('happy_jump'),
   gift('gift_present'),
-  eatCake('eat_cake');
+  eatCake('eat_cake'),
+  wave('wave_hello'),
+  dance('happy_dance'),
+  pounce('play_pounce'),
+  stretch('stretch');
 
   const PetAnim(this.clip);
   final String clip;
+}
+
+/// 按剪辑名反查 PetAnim（技能系统以字符串配置剪辑名时用）；无匹配返回 null。
+PetAnim? petAnimByClip(String clip) {
+  for (final a in PetAnim.values) {
+    if (a.clip == clip) return a;
+  }
+  return null;
 }
 
 // ---------------------------------------------------------------------------
@@ -233,6 +246,12 @@ class PetAnimController {
     clip = anim.clip;
     seq++;
     sleeping = anim == PetAnim.sleep;
+  }
+
+  void playClip(String clipName) {
+    clip = clipName;
+    seq++;
+    sleeping = clipName == PetAnim.sleep.clip;
   }
 
   void playIdle() {

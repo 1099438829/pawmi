@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/models/models.dart';
 import '../../core/state/app_state.dart';
 import '../../core/theme/app_theme.dart';
 import '../../shared/widgets/pawmi_widgets.dart';
@@ -28,6 +29,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   bool _wiggling = false;
   final _anim = PetAnimController();
   final _rng = math.Random();
+  Timer? _greetTimer;
 
   @override
   void initState() {
@@ -35,6 +37,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       ref.read(appProvider.notifier).ensureSession();
       ref.read(appProvider.notifier).greetIfNeeded();
+      _scheduleWelcomeGreeting();
     });
   }
 
@@ -43,6 +46,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     _ctrl.dispose();
     _scrollCtrl.dispose();
     _bubbleTimer?.cancel();
+    _greetTimer?.cancel();
     super.dispose();
   }
 
@@ -236,6 +240,34 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     });
   }
 
+  /// 主动打招呼：进入主页先挥手问好；之后每 45 秒若空闲（未睡、无气泡）再主动问候一次。
+  void _scheduleWelcomeGreeting() {
+    Future<void>.delayed(const Duration(milliseconds: 700), () {
+      if (!mounted) return;
+      _waveAndGreet();
+    });
+    _greetTimer = Timer.periodic(const Duration(seconds: 45), (_) {
+      if (!mounted || _anim.sleeping || _bubble != null) return;
+      _waveAndGreet();
+    });
+  }
+
+  void _waveAndGreet() {
+    final species = ref.read(appProvider).speciesCode;
+    _anim.play(PetAnim.wave);
+    setState(() => _bubble = proactiveGreetingFor(species));
+    _bubbleTimer?.cancel();
+    _bubbleTimer = Timer(const Duration(milliseconds: 2400), () {
+      if (mounted) setState(() => _bubble = null);
+    });
+    Future<void>.delayed(const Duration(milliseconds: 2200), () {
+      if (mounted) {
+        _anim.playIdle();
+        setState(() {});
+      }
+    });
+  }
+
   void _tapPet() {
     final now = DateTime.now();
     final cooled =
@@ -278,6 +310,72 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         ),
       );
     }
+  }
+
+  /// 播放技能：未解锁提示还差几次互动；已解锁按正常互动计分 + 播剪辑 + 气泡台词。
+  void _playSkill(AppState state, PetSkill skill) {
+    if (!skillUnlocked(skill, state.interactCount)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            '「${skill.name}」再陪它玩 ${skill.unlockInteract - state.interactCount} 次互动就解锁啦',
+          ),
+          duration: const Duration(seconds: 2),
+        ),
+      );
+      return;
+    }
+    ref.read(appProvider.notifier).interact();
+    final anim = petAnimByClip(skill.clip);
+    if (anim != null) _anim.play(anim);
+    setState(() => _bubble = skill.line);
+    _bubbleTimer?.cancel();
+    _bubbleTimer = Timer(const Duration(milliseconds: 2400), () {
+      if (mounted) setState(() => _bubble = null);
+    });
+    Future<void>.delayed(const Duration(milliseconds: 3000), () {
+      if (mounted) {
+        _anim.playIdle();
+        setState(() {});
+      }
+    });
+  }
+
+  Widget _skillChip(AppState state, PetSkill skill) {
+    final unlocked = skillUnlocked(skill, state.interactCount);
+    return GestureDetector(
+      onTap: () => _playSkill(state, skill),
+      child: Container(
+        margin: const EdgeInsets.symmetric(horizontal: 4),
+        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
+        decoration: BoxDecoration(
+          color: unlocked
+              ? Colors.white.withOpacity(0.9)
+              : Colors.white.withOpacity(0.35),
+          borderRadius: BorderRadius.circular(99),
+          border: Border.all(color: Colors.white.withOpacity(0.6)),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(skill.emoji, style: const TextStyle(fontSize: 16)),
+            const SizedBox(width: 6),
+            Text(
+              skill.name,
+              style: TextStyle(
+                fontSize: 13.5,
+                fontWeight: FontWeight.w700,
+                color: unlocked ? PawmiColors.ink : Colors.white70,
+              ),
+            ),
+            if (!unlocked) ...[
+              const SizedBox(width: 4),
+              const Text('🔒', style: TextStyle(fontSize: 11)),
+            ],
+          ],
+        ),
+      ),
+    );
   }
 
   @override
@@ -415,6 +513,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   ),
                 ),
               ],
+              // 玩耍技能栏：随互动次数解锁更多动作（挥手/跳舞/扑玩球等）
+              SizedBox(
+                height: 44,
+                child: ListView.builder(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  itemCount: petSkills.length,
+                  itemBuilder: (_, i) => _skillChip(state, petSkills[i]),
+                ),
+              ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 10, 16, 20),
                 child: Row(
@@ -551,11 +659,13 @@ class _CallViewState extends ConsumerState<_CallView> {
   String _userText = '';
   String _petText = '';
   late final VoiceEngine _engine;
+  final _callAnim = PetAnimController();
 
   @override
   void initState() {
     super.initState();
     _engine = ref.read(voiceEngineProvider);
+    _callAnim.play(PetAnim.wave); // 接通先挥手打招呼
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
       if (mounted) setState(() => _seconds++);
     });
@@ -592,6 +702,7 @@ class _CallViewState extends ConsumerState<_CallView> {
       _listening = true;
       _userText = '';
       _petText = '';
+      _callAnim.play(PetAnim.tilt); // 聆听时歪头
     });
     final heard = await _engine.listenOnce();
     if (!alive()) return;
@@ -603,6 +714,7 @@ class _CallViewState extends ConsumerState<_CallView> {
       setState(() {
         _petText = '嗯？我好像没听清……再说一次好不好？';
         _busy = false;
+        _callAnim.playIdle();
       });
       return;
     }
@@ -611,12 +723,14 @@ class _CallViewState extends ConsumerState<_CallView> {
     setState(() {
       _speaking = true;
       _petText = reply;
+      _callAnim.play(PetAnim.wag); // 说话时摇尾巴
     });
     await _engine.speak(reply);
     if (!alive()) return;
     setState(() {
       _speaking = false;
       _busy = false;
+      _callAnim.playIdle();
     });
   }
 
@@ -626,6 +740,7 @@ class _CallViewState extends ConsumerState<_CallView> {
       _busy = false;
       _listening = false;
       _speaking = false;
+      _callAnim.playIdle();
     });
   }
 
@@ -653,7 +768,27 @@ class _CallViewState extends ConsumerState<_CallView> {
                 _clock,
                 style: const TextStyle(color: Colors.white70, fontSize: 14),
               ),
-              const Spacer(),
+              const SizedBox(height: 4),
+              const Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.videocam, color: Colors.white70, size: 14),
+                  SizedBox(width: 4),
+                  Text(
+                    '视频通话',
+                    style: TextStyle(color: Colors.white70, fontSize: 12.5),
+                  ),
+                ],
+              ),
+              // 视频画面：3D 宠物实时表情动作（开场挥手/聆听歪头/说话摇尾）
+              Expanded(
+                child: Pet3DView(
+                  speciesCode: widget.speciesCode,
+                  animationName: _callAnim.clip,
+                  animationKey: _callAnim.seq,
+                  accessories: ref.watch(appProvider).outfitCodes,
+                ),
+              ),
               if (_userText.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(60, 0, 16, 10),
