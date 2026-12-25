@@ -1218,7 +1218,8 @@ def main():
         path = os.path.join(acc_dir, f"{code}.glb")
         size = b.save(path)
         print(f"acc {code}: {size/1024:.0f} KB")
-    draw_posters()
+    # 海报已替换为写实毛茸风格图（4 张用户提供 + 4 张按同风格生成），不再自动生成以免覆盖，见 docs/06
+    # draw_posters()
     print("DONE")
 
 
