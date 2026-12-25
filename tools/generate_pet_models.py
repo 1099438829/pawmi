@@ -90,7 +90,7 @@ def geo_cone(seg=18):
         nor += [x * s, s, z * s]
         pos += [x, -0.5, z]
         nor += [x * s, s, z * s]
-    base_start = len(pos)
+    base_start = len(pos) // 3  # 顶点下标（勿用浮点数个数）
     pos += [0, -0.5, 0]
     nor += [0, -1, 0]
     for i in range(seg + 1):
@@ -114,14 +114,14 @@ def geo_cylinder(seg=20, r_top=1.0, r_bot=1.0):
         nor += [x, 0, z]
         pos += [x * r_bot, -0.5, z * r_bot]
         nor += [x, 0, z]
-    top_start = len(pos)
+    top_start = len(pos) // 3  # 顶点下标（勿用浮点数个数）
     pos += [0, 0.5, 0]
     nor += [0, 1, 0]
     for i in range(seg + 1):
         th = 2 * math.pi * i / seg
         pos += [math.cos(th) * r_top, 0.5, math.sin(th) * r_top]
         nor += [0, 1, 0]
-    bot_start = len(pos)
+    bot_start = len(pos) // 3
     pos += [0, -0.5, 0]
     nor += [0, -1, 0]
     for i in range(seg + 1):
@@ -406,7 +406,7 @@ SPECIES = {
     "hamster": dict(
         body="#EFC39A", belly="#FFF3E0", muzzle="#FFF3E0", earI="#FFC9B0", nose="#7A4A2B",
         ear="round", tail="nub", tailC="#EFC39A", tailTip=None, sig="seed",
-        bodyS=(0.33, 0.29, 0.30), bellyS=(0.24, 0.21, 0.10), cheeks=True,
+        bodyS=(0.33, 0.29, 0.30), bellyS=(0.24, 0.21, 0.10), snout=1.3, cheeks=True,
     ),
     "fox": dict(
         body="#F08A4B", belly="#FFF6EC", muzzle="#FFF6EC", earI="#FFD9B0", nose="#5B3A29",
@@ -477,14 +477,14 @@ def signature_parts(b, head_children, body_children, cfg):
     sig = cfg["sig"]
     if sig == "bow":  # 粉蝴蝶结（猫）
         pink = "#FF7FA5"
-        b.part(head_children, "sphere", pink, t=(0.19, 0.22, 0.10), s=(0.035, 0.035, 0.03))
-        b.part(head_children, "sphere", pink, t=(0.13, 0.24, 0.09), e=(0, 0, 0.5), s=(0.085, 0.05, 0.03))
-        b.part(head_children, "sphere", pink, t=(0.25, 0.24, 0.09), e=(0, 0, -0.5), s=(0.085, 0.05, 0.03))
+        b.part(head_children, "sphere", pink, t=(0.19, 0.23, 0.17), s=(0.035, 0.035, 0.03))
+        b.part(head_children, "sphere", pink, t=(0.12, 0.24, 0.17), e=(0, 0, 0.9), s=(0.085, 0.05, 0.03))
+        b.part(head_children, "sphere", pink, t=(0.26, 0.24, 0.17), e=(0, 0, -0.9), s=(0.085, 0.05, 0.03))
     elif sig == "collar_bell":  # 红项圈+金铃铛（狗）
-        b.part(body_children, "torus_thin", "#E05252", t=(0, 0.20, 0.02), s=(0.25, 0.25, 0.25))
-        b.part(body_children, "sphere", "#F5C445", t=(0, 0.10, 0.24), s=(0.05, 0.055, 0.05), rough=0.3)
+        b.part(body_children, "torus_thin", "#E05252", t=(0, 0.10, -0.02), s=(0.30, 0.30, 0.30))
+        b.part(body_children, "sphere", "#F5C445", t=(0, 0.05, 0.28), s=(0.05, 0.055, 0.05), rough=0.3)
     elif sig == "flower":  # 雏菊（兔子）
-        cx, cy, cz = -0.15, 0.32, 0.06
+        cx, cy, cz = -0.17, 0.23, 0.12
         for k in range(6):
             a = k * math.pi / 3
             b.part(head_children, "sphere", "#FFFFFF",
@@ -492,37 +492,39 @@ def signature_parts(b, head_children, body_children, cfg):
                    e=(0, 0, a), s=(0.045, 0.025, 0.015))
         b.part(head_children, "sphere", "#FFD23F", t=(cx, cy, cz + 0.01), s=(0.032, 0.032, 0.03))
     elif sig == "seed":  # 瓜子（仓鼠抱在怀里）
-        b.part(body_children, "sphere", "#8A5A33", t=(0, -0.12, 0.26), e=(0.4, 0, 0.2), s=(0.05, 0.08, 0.045))
+        b.part(body_children, "sphere", "#9A6A3D", t=(0, -0.06, 0.30), e=(0.4, 0, 0.2), s=(0.042, 0.068, 0.04))
     elif sig == "scarf":  # 青围巾（狐狸）
-        b.part(body_children, "torus_thin", "#3FA9A0", t=(0, 0.19, 0.02), s=(0.26, 0.26, 0.26))
-        b.part(body_children, "box", "#3FA9A0", t=(0.12, 0.03, 0.24), e=(0.2, 0, -0.25), s=(0.075, 0.16, 0.025))
+        b.part(body_children, "torus_thin", "#3FA9A0", t=(0, 0.10, -0.02), s=(0.30, 0.30, 0.30))
+        b.part(body_children, "box", "#3FA9A0", t=(0.13, 0.0, 0.30), e=(0.2, 0, -0.25), s=(0.075, 0.16, 0.025))
     elif sig == "bowtie":  # 红领结（企鹅）
         red = "#E05252"
-        b.part(body_children, "cone", red, t=(-0.065, 0.16, 0.25), e=(0, 0, -math.pi / 2), s=(0.05, 0.10, 0.035))
-        b.part(body_children, "cone", red, t=(0.065, 0.16, 0.25), e=(0, 0, math.pi / 2), s=(0.05, 0.10, 0.035))
-        b.part(body_children, "sphere", "#B83A3A", t=(0, 0.16, 0.26), s=(0.032, 0.032, 0.03))
+        b.part(body_children, "cone", red, t=(-0.065, 0.06, 0.30), e=(0, 0, -math.pi / 2), s=(0.05, 0.10, 0.035))
+        b.part(body_children, "cone", red, t=(0.065, 0.06, 0.30), e=(0, 0, math.pi / 2), s=(0.05, 0.10, 0.035))
+        b.part(body_children, "sphere", "#B83A3A", t=(0, 0.06, 0.31), s=(0.032, 0.032, 0.03))
     elif sig == "leaf":  # 竹叶（熊猫）
-        b.part(head_children, "sphere", "#7FB069", t=(0.17, 0.26, 0.06), e=(0.2, 0, -0.7), s=(0.05, 0.11, 0.018))
+        b.part(head_children, "sphere", "#7FB069", t=(0.18, 0.27, 0.05), e=(0.2, 0, -0.7), s=(0.05, 0.11, 0.018))
     elif sig == "starclip":  # 星星发夹（美西螈）
-        b.part(head_children, "star", "#FFD23F", t=(0.16, 0.24, 0.13), e=(0.3, 0.2, 0.3), s=(0.06, 0.06, 0.06), rough=0.35, emissive="#8A6D1F")
+        b.part(head_children, "star", "#FFD23F", t=(0.16, 0.23, 0.11), e=(0.3, 0.2, 0.3), s=(0.06, 0.06, 0.06), rough=0.35, emissive="#8A6D1F")
 
 
 def build_pet(code, cfg):
     b = Builder()
-    body_s = cfg["bodyS"]
-    body_y = 0.36 if code == "penguin" else 0.34
+    _bs = cfg["bodyS"]
+    body_s = (_bs[0] * 1.15, _bs[1] * 0.9, _bs[2])  # 海报对齐：身体更宽更扁
+    body_y = 0.36 if code == "penguin" else 0.32
     body_children = []
 
     # 脚
     feet_c = cfg.get("feetC", cfg.get("feet", cfg["body"]))
     for side in (-1, 1):
-        b.part(body_children, "sphere", feet_c, t=(0.17 * side, -body_y + 0.055, 0.10), s=(0.10, 0.055, 0.15))
+        b.part(body_children, "sphere", feet_c, t=(0.21 * side, -body_y + 0.05, 0.09), s=(0.11, 0.05, 0.14))
     # 身体与肚皮
     b.part(body_children, "sphere", cfg["body"], t=(0, 0, 0), s=body_s)
-    belly_z = body_s[2] * 0.62
-    b.part(body_children, "sphere", cfg["belly"], t=(0, -0.05, belly_z), s=cfg["bellyS"])
+    belly_z = body_s[2] * 0.66
+    _bl = cfg["bellyS"]
+    b.part(body_children, "sphere", cfg["belly"], t=(0, -0.07, belly_z), s=(_bl[0] * 1.12, _bl[1] * 1.15, _bl[2] * 1.2))
     if cfg.get("chest"):  # 狐狸白色胸毛
-        b.part(body_children, "sphere", cfg["belly"], t=(0, 0.15, 0.17), s=(0.17, 0.17, 0.11))
+        b.part(body_children, "sphere", cfg["belly"], t=(0, 0.15, 0.18), s=(0.19, 0.18, 0.12))
 
     # 手臂（动画节点：gift/eat 会抬起）
     arm_c = cfg.get("armC", cfg["body"])
@@ -530,52 +532,57 @@ def build_pet(code, cfg):
     for side, nm in ((-1, "armL"), (1, "armR")):
         achildren = []
         if cfg.get("wings"):
-            b.part(achildren, "sphere", cfg["body"], t=(0, -0.10, 0), s=(0.05, 0.20, 0.11))
+            b.part(achildren, "sphere", cfg["body"], t=(0, -0.10, 0), s=(0.055, 0.22, 0.12))
             base_e = (0, 0, side * -0.35) if side < 0 else (0, 0, side * -0.35)
             base_e = (0, 0, -0.35) if side < 0 else (0, 0, 0.35)
         else:
-            b.part(achildren, "sphere", arm_c, t=(0, -0.09, 0.02), s=(0.075, 0.13, 0.075))
+            b.part(achildren, "sphere", arm_c, t=(0, -0.10, 0.03), s=(0.085, 0.14, 0.085))
             base_e = (0, 0, -0.18) if side < 0 else (0, 0, 0.18)
         arm_bases[nm] = base_e
-        idx = b.node(name=nm, t=(0.27 * side, 0.10, 0.05), e=base_e, children=achildren)
+        idx = b.node(name=nm, t=(0.34 * side, 0.10, 0.05), e=base_e, children=achildren)
         body_children.append(idx)
 
     # 头
     head_children = []
-    head_s = (0.30, 0.27, 0.26)
+    head_s = (0.33, 0.30, 0.28)  # 海报大头比例
     b.part(head_children, "sphere", cfg["body"], t=(0, 0, 0), s=head_s)
     if cfg.get("facePlate"):  # 企鹅白脸盘
-        b.part(head_children, "sphere", "#FFFFFF", t=(0, 0.0, 0.13), s=(0.21, 0.19, 0.13))
+        b.part(head_children, "sphere", "#FFFFFF", t=(0, -0.03, 0.16), s=(0.245, 0.23, 0.15))
     snout = cfg.get("snout", 1.0)
-    b.part(head_children, "sphere", cfg["muzzle"], t=(0, -0.06, 0.20), s=(0.13 * snout, 0.09, 0.10))
+    b.part(head_children, "sphere", cfg["muzzle"], t=(0, -0.085, 0.215), s=(0.155 * snout, 0.095, 0.07))
     # 眼睛 + 高光
     for side in (-1, 1):
-        ez = 0.245 if cfg.get("eyePatches") else 0.235
+        ez = 0.252 if cfg.get("eyePatches") else (0.262 if cfg.get("facePlate") else 0.245)
         if cfg.get("eyePatches"):
-            b.part(head_children, "sphere", "#3B3B44", t=(0.115 * side, 0.02, 0.215), e=(0, 0, side * -0.4), s=(0.058, 0.075, 0.03))
-        b.part(head_children, "sphere", EYE, t=(0.11 * side, 0.03, ez), s=(0.034, 0.05, 0.02), rough=0.25)
-        b.part(head_children, "sphere", "#FFFFFF", t=(0.11 * side - 0.012, 0.055, ez + 0.018), s=(0.013, 0.013, 0.01), rough=0.2)
-        # 腮红
-        b.part(head_children, "sphere", BLUSH, t=(0.20 * side, -0.07, 0.15), e=(0, side * 0.5, 0), s=(0.052, 0.03, 0.014))
+            b.part(head_children, "sphere", "#3B3B44", t=(0.12 * side, 0.02, 0.24), e=(0, 0, side * -0.35), s=(0.07, 0.09, 0.032))
+        b.part(head_children, "sphere", EYE, t=(0.115 * side, 0.025, ez), s=(0.048, 0.068, 0.028), rough=0.25)
+        b.part(head_children, "sphere", "#FFFFFF", t=(0.115 * side - 0.016, 0.058, ez + 0.024), s=(0.018, 0.018, 0.012), rough=0.2)
+        # 腮红（海报宽椭圆）
+        _bz = 0.225 if cfg.get("facePlate") else 0.19
+        b.part(head_children, "sphere", BLUSH, t=(0.205 * side, -0.075, _bz), e=(0, side * 0.55, 0), s=(0.065, 0.038, 0.016))
     # 鼻子
     if cfg.get("beak"):
-        b.part(head_children, "cone", cfg["nose"], t=(0, -0.03, 0.26), e=(math.pi / 2, 0, 0), s=(0.05, 0.11, 0.05))
+        b.part(head_children, "cone", cfg["nose"], t=(0, -0.045, 0.30), e=(0.25, 0, math.pi), s=(0.062, 0.095, 0.038))  # 海报款扁三角喙（尖朝下）
     else:
-        b.part(head_children, "sphere", cfg["nose"], t=(0, -0.015, 0.285), s=(0.038, 0.026, 0.022), rough=0.35)
-    # 嘴（小 O）
-    b.part(head_children, "torus_thin", "#7A4A3A", t=(0, -0.105, 0.245), e=(0.35, 0, 0), s=(0.032, 0.032, 0.02))
+        b.part(head_children, "sphere", cfg["nose"], t=(0, -0.045, 0.278), s=(0.042, 0.027, 0.022), rough=0.35)
+    # 嘴（海报 ω 双弧：两枚小环半嵌嘴部椭圆；企鹅单环小弧）
+    if cfg.get("beak"):
+        b.part(head_children, "torus", "#7A4A3A", t=(0, -0.125, 0.29), e=(math.pi / 2 - 0.35, 0, 0), s=(0.024, 0.02, 0.024))
+    else:
+        for _sx in (-1, 1):
+            b.part(head_children, "torus", "#7A4A3A", t=(0.026 * _sx, -0.125, 0.258), e=(math.pi / 2 - 0.35, 0, 0), s=(0.022, 0.018, 0.022))
     if cfg.get("teeth"):
-        b.part(head_children, "box", "#FFFFFF", t=(0, -0.13, 0.255), s=(0.045, 0.035, 0.012))
+        b.part(head_children, "box", "#FFFFFF", t=(0, -0.15, 0.26), s=(0.04, 0.032, 0.012))
     if cfg.get("cheeks"):  # 仓鼠腮帮子
         for side in (-1, 1):
-            b.part(head_children, "sphere", cfg["belly"], t=(0.18 * side, -0.05, 0.10), s=(0.105, 0.095, 0.10))
+            b.part(head_children, "sphere", cfg["belly"], t=(0.20 * side, -0.06, 0.12), s=(0.115, 0.09, 0.09))
     if cfg.get("whiskers"):
         for side in (-1, 1):
             for k, dz in enumerate((-0.12, 0.0, 0.12)):
                 b.part(head_children, "cyl", "#FFFFFF",
-                       t=(0.24 * side, -0.04 + dz * 0.25, 0.17),
+                       t=(0.26 * side, -0.04 + dz * 0.25, 0.19),
                        e=(0, 0, side * (math.pi / 2 - 0.18) + dz * 0.6),
-                       s=(0.006, 0.17, 0.006), rough=0.4)
+                       s=(0.006, 0.19, 0.006), rough=0.4)
 
     # 耳朵（按物种；earL/earR 为动画节点）
     ear_bases = {}
@@ -583,47 +590,48 @@ def build_pet(code, cfg):
     if ear_type == "point":
         for side, nm in ((-1, "earL"), (1, "earR")):
             ech = []
-            tilt = 0.22 if side < 0 else -0.22
-            b.part(ech, "cone", cfg["body"], t=(0, 0.02, 0), s=(0.105, 0.24, 0.055))
-            b.part(ech, "cone", cfg["earI"], t=(0, 0.0, 0.035), s=(0.06, 0.15, 0.02))
-            idx = b.node(name=nm, t=(0.17 * side, 0.21, -0.01), e=(0, 0, tilt), children=ech)
+            tilt = 0.26 if side < 0 else -0.26
+            _es = (0.11, 0.27, 0.055) if code == "fox" else (0.10, 0.19, 0.05)
+            b.part(ech, "cone", cfg["body"], t=(0, 0.02, 0), s=_es)
+            b.part(ech, "cone", cfg["earI"], t=(0, 0.0, 0.032), s=(_es[0] * 0.55, _es[1] * 0.62, 0.018))
+            idx = b.node(name=nm, t=(0.18 * side, 0.22, -0.01), e=(0, 0, tilt), children=ech)
             head_children.append(idx)
             ear_bases[nm] = (0, 0, tilt)
     elif ear_type == "flop":
         for side, nm in ((-1, "earL"), (1, "earR")):
             ech = []
-            tilt = -0.38 if side < 0 else 0.38
-            b.part(ech, "sphere", cfg["earI"], t=(0, -0.10, 0), s=(0.075, 0.21, 0.045))
-            idx = b.node(name=nm, t=(0.26 * side, 0.10, 0), e=(0, 0, tilt), children=ech)
+            tilt = -0.30 if side < 0 else 0.30
+            b.part(ech, "sphere", cfg["earI"], t=(0, -0.11, 0), s=(0.09, 0.24, 0.05))
+            idx = b.node(name=nm, t=(0.28 * side, 0.10, 0), e=(0, 0, tilt), children=ech)
             head_children.append(idx)
             ear_bases[nm] = (0, 0, tilt)
     elif ear_type == "long":
         for side, nm in ((-1, "earL"), (1, "earR")):
             ech = []
             tilt = (0.14 if side < 0 else -0.05)
-            b.part(ech, "sphere", cfg["body"], t=(0, 0.16, 0), s=(0.06, 0.30, 0.035))
-            b.part(ech, "sphere", cfg["earI"], t=(0, 0.15, 0.028), s=(0.034, 0.21, 0.015))
-            idx = b.node(name=nm, t=(0.12 * side, 0.22, -0.01), e=(0, 0, tilt), children=ech)
+            b.part(ech, "sphere", cfg["body"], t=(0, 0.17, 0), s=(0.058, 0.33, 0.034))
+            b.part(ech, "sphere", cfg["earI"], t=(0, 0.16, 0.027), s=(0.034, 0.24, 0.015))
+            idx = b.node(name=nm, t=(0.13 * side, 0.22, -0.01), e=(0, 0, tilt), children=ech)
             head_children.append(idx)
             ear_bases[nm] = (0, 0, tilt)
     elif ear_type == "round":
         for side in (-1, 1):
-            b.part(head_children, "sphere", cfg["body"], t=(0.20 * side, 0.20, -0.02), s=(0.075, 0.075, 0.04))
-            b.part(head_children, "sphere", cfg["earI"], t=(0.20 * side, 0.20, 0.015), s=(0.042, 0.042, 0.02))
+            b.part(head_children, "sphere", cfg["body"], t=(0.215 * side, 0.215, -0.02), s=(0.088, 0.088, 0.045))
+            b.part(head_children, "sphere", cfg["earI"], t=(0.215 * side, 0.215, 0.018), s=(0.05, 0.05, 0.022))
     elif ear_type == "panda":
         for side in (-1, 1):
-            b.part(head_children, "sphere", "#3B3B44", t=(0.21 * side, 0.20, -0.02), s=(0.095, 0.095, 0.05))
-            b.part(head_children, "sphere", "#5A5A66", t=(0.21 * side, 0.20, 0.02), s=(0.05, 0.05, 0.02))
+            b.part(head_children, "sphere", "#3B3B44", t=(0.22 * side, 0.21, -0.02), s=(0.105, 0.105, 0.055))
+            b.part(head_children, "sphere", "#5A5A66", t=(0.22 * side, 0.21, 0.025), s=(0.055, 0.055, 0.022))
     elif ear_type == "gill":
         for side in (-1, 1):
             for k in range(3):
-                b.part(head_children, "sphere", "#F28BB4",
-                       t=(0.30 * side, 0.07 - k * 0.07, -0.02),
-                       e=(0, 0, side * (-0.25 - k * 0.3)), s=(0.15, 0.042, 0.042))
+                b.part(head_children, "sphere", "#EE7FAE",
+                       t=(0.31 * side, 0.07 - k * 0.075, -0.03),
+                       e=(0, 0, side * (-0.45 - k * 0.32)), s=(0.165, 0.045, 0.045))
 
     signature_parts(b, head_children, body_children, cfg)
 
-    head_t = (0, 0.28, 0.01)
+    head_t = (0, 0.30, 0.01)
     head_idx = b.node(name="head", t=head_t, children=head_children)
     body_children.append(head_idx)
 
