@@ -9,7 +9,7 @@ import '../../core/models/models.dart';
 import '../../core/state/app_state.dart';
 import '../../core/theme/app_theme.dart';
 import '../../shared/widgets/pawmi_widgets.dart';
-import '../../shared/widgets/pet_3d_view.dart';
+import '../../shared/widgets/pet_animated_view.dart';
 import '../../core/services/ai_services.dart';
 
 /// 主页聊天 —— 对标截图1/2：全屏宠物背景、顶部胶囊、日期胶囊、免责声明、底部毛玻璃输入条。
@@ -409,7 +409,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   ],
                 ),
               ),
-              // 宠物可点击区域（3D 视图层叠在海报之上；USE_3D=true 时替换为 GLB）
+              // 宠物可点击区域（video 分支：2D 海报动画层，点触触发互动动画）
               Expanded(
                 flex: 5,
                 child: GestureDetector(
@@ -418,7 +418,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   onLongPress: _toggleSleep,
                   child: Stack(
                     children: [
-                      Pet3DView(
+                      PetAnimatedView(
                         speciesCode: state.speciesCode,
                         animationName: _anim.clip,
                         animationKey: _anim.seq,
@@ -783,7 +783,7 @@ class _CallViewState extends ConsumerState<_CallView> {
               ),
               // 视频画面：3D 宠物实时表情动作（开场挥手/聆听歪头/说话摇尾）
               Expanded(
-                child: Pet3DView(
+                child: PetAnimatedView(
                   speciesCode: widget.speciesCode,
                   animationName: _callAnim.clip,
                   animationKey: _callAnim.seq,

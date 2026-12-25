@@ -17,8 +17,7 @@ dependencies:
   go_router: ^14.2.0
   # 网络：普通 JSON + SSE 流式聊天
   http: ^1.2.2
-  # 3D 预览：GLB 模型（USE_3D=true 且放入 assets/models/*.glb 后启用，见 shared/widgets/pet_3d_view.dart）
-  model_viewer_plus: ^1.8.0
+  # video 分支：2D 海报动画，无 3D 依赖（model_viewer_plus 仅 main 分支保留）
 
 dev_dependencies:
   flutter_test:
@@ -30,5 +29,3 @@ flutter:
   assets:
     # 海报（兜底 / 选种头像，8 物种）+ 3D 宠物模型 + 3D 饰品模型（按商品编码命名）
     - assets/pets/
-    - assets/models/
-    - assets/models/accessories/

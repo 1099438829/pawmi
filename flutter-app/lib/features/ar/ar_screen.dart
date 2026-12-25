@@ -4,7 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/state/app_state.dart';
 import '../../shared/widgets/pawmi_widgets.dart';
-import '../../shared/widgets/pet_3d_view.dart';
+import '../../shared/widgets/pet_animated_view.dart';
 
 /// AR 预览（入口：主页附件菜单「AR 里看看它」）。
 ///
@@ -79,17 +79,11 @@ class _ArScreenState extends ConsumerState<ArScreen> {
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(appProvider);
-    final petView = use3d
-        ? Pet3DView(
-            speciesCode: state.speciesCode,
-            accessories: state.outfitCodes,
-          )
-        : Image.asset(
-            state.species.asset,
-            height: 320,
-            fit: BoxFit.contain,
-            alignment: Alignment.center,
-          );
+    // video 分支：AR 页以 2D 海报动画预览宠物（正式版接 ARView）
+    final petView = PetAnimatedView(
+      speciesCode: state.speciesCode,
+      accessories: state.outfitCodes,
+    );
     return Scaffold(
       body: Stack(
         fit: StackFit.expand,

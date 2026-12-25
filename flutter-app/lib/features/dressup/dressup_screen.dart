@@ -6,7 +6,7 @@ import '../../core/models/models.dart';
 import '../../core/state/app_state.dart';
 import '../../core/theme/app_theme.dart';
 import '../../shared/widgets/pawmi_widgets.dart';
-import '../../shared/widgets/pet_3d_view.dart';
+import '../../shared/widgets/pet_animated_view.dart';
 
 /// 换装间 —— 对标截图4：底部横向卡片轨道，选中白框高亮，点按实时预览。
 /// 槽位（headwear/outfit/collar/prop/background）与 Go shop_items.slot、GLB manifest 锚点一一对应。
@@ -60,13 +60,13 @@ class _DressUpScreenState extends ConsumerState<DressUpScreen> {
                 child: Stack(
                   children: [
                     Positioned.fill(
-                      child: Pet3DView(
+                      child: PetAnimatedView(
                         speciesCode: state.speciesCode,
                         accessories: state.outfitCodes,
                       ),
                     ),
-                    if (!use3d &&
-                        wornEmoji != null) // 3D 开启时饰品已叠在宠物身上，emoji 仅作海报兜底
+                    if (wornEmoji !=
+                        null) // 当前选中槽位的大号 emoji 预览（已穿戴品由 2D 视图内部叠加）
                       Positioned(
                         top: _slot == 'headwear' ? 30 : 80,
                         left: 0,
